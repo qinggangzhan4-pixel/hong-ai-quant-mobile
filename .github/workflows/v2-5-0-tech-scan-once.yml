@@ -1,0 +1,34 @@
+name: v2.5.0 intraday technology scan
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  tech-scan:
+    if: contains(github.event.head_commit.message, '[run-v2.5.0-tech-scan]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout v2.5.0 source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install project dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Run intraday technology scan
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python scan_tech_v2_5_0_once.py
+      - name: Upload scan reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v25-tech-scan
+          path: |
+            v25_tech_leaders.csv
+            v25_tech_deep_scores.csv
+            v25_tech_scan_meta.json
+          if-no-files-found: warn
