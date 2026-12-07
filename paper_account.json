@@ -1,0 +1,56 @@
+{
+  "account": "AI独立模拟仓",
+  "simulation_only": true,
+  "version": "v2.5.1-paper",
+  "currency": "CNY",
+  "initialized_date": "2026-12-07",
+  "initial_cash": 50000,
+  "cash": 50000,
+  "positions": [],
+  "pending_orders": [],
+  "trades": [],
+  "watchlist": [
+    {
+      "symbol": "000729",
+      "name": "燕京啤酒",
+      "reason": "消费轮动观察，不是已确认买点"
+    },
+    {
+      "symbol": "600887",
+      "name": "伊利股份",
+      "reason": "消费轮动观察，不是已确认买点"
+    }
+  ],
+  "last_processed_session": "2026-12-07",
+  "equity_history": [
+    {
+      "date": "2026-12-07",
+      "cash": 50000,
+      "market_value": 0,
+      "equity": 50000,
+      "return_pct": 0
+    }
+  ],
+  "rules": {
+    "mainboard_only": true,
+    "exclude_st": true,
+    "initial_position_pct": 0.06,
+    "max_single_pct": 0.15,
+    "max_industry_pct": 0.3,
+    "max_total_pct": {
+      "weak": 0.45,
+      "normal": 0.7,
+      "strong": 0.8
+    },
+    "risk_per_trade_pct": 0.007,
+    "min_cash_pct": 0.2,
+    "lot_size": 100,
+    "commission_rate": 0.00025,
+    "min_commission": 5,
+    "simulated_sell_stamp_rate": 0.0005,
+    "slippage_pct": 0.001,
+    "execution": "Next trading session open for orders generated from previous completed session; no retroactive fills; no same-day sale of newly purchased shares; no fill on suspended/locked limit or unverified quote.",
+    "strategy": "v2.5.0 trend/relay plus MA10 pullback experimental EOD variant; no trade if evidence or risk data insufficient."
+  },
+  "notes": "独立虚拟资金，不关联任何真实账户。2026-12-07收盘后初始化，无历史补单；本文件只记录虚拟交易。"
+}
