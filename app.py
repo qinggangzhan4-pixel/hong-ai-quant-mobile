@@ -764,7 +764,7 @@ def _live_snapshot_table(snapshot, limit=100):
 
 
 # ---------------- tabs ----------------
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["🏆 今日候选", "🔎 查一只", "💼 我的持仓", "📤 数据", "🎯 科技观察池", "🌐 全球/消费"])
+tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs(["🏆 今日候选", "🔎 查一只", "💼 我的持仓", "📤 数据", "🎯 科技观察池", "🌐 全球/消费", "MA10回踩"])
 
 with tab4:
     st.subheader("实时量化数据")
@@ -1452,6 +1452,47 @@ with tab2:
                     st.warning("观察区：不抢，等待价格和量能触发。")
                 else:
                     st.error("当前不主动开仓。")
+
+
+with tab7:
+    from ai_quant.ma10_pullback import scan_ma10, exit_ma10
+    st.subheader("涨停回踩10日线（独立策略）")
+    st.caption("仅沪深主板非ST；全量扫描需全量日线CSV，普通候选池不能代替全市场。技术命中不等于买入许可。")
+    source = st.file_uploader("上传日线CSV（至少33根/股）", type=["csv"], key="ma10_csv")
+    st.caption("字段：symbol,date,open,close,volume,amount,name或is_st；可选pct_change（百分数）、risk_flag（已核实异常风险）。金额为元、成交量单位须统一。请使用未复权行情或可靠的交易所涨跌幅字段。")
+    state_label = st.selectbox("市场状态（人工确认）", ["未确认","震荡上行","强势","弱市"], key="ma10_market")
+    bar_label = st.radio("数据时点", ["盘中快照（仅预警）","完整收盘日线"], key="ma10_bar")
+    if source is not None:
+        try:
+            history = pd.read_csv(source, dtype={"symbol":str})
+            if st.button("扫描MA10形态", key="ma10_scan"):
+                found, coverage = scan_ma10(history, market_state={"未确认":"unknown","震荡上行":"up","强势":"strong","弱市":"weak"}[state_label], complete_bar=bar_label=="完整收盘日线", min_price=cfg["universe"]["min_price"], max_price=cfg["universe"]["max_price"])
+                st.session_state["ma10_scan_result"] = (found,coverage,source.name,source.getvalue(),state_label,bar_label)
+            saved = st.session_state.get("ma10_scan_result")
+            if saved is not None and saved[2:]==(source.name,source.getvalue(),state_label,bar_label):
+                found,coverage = saved[:2]
+                st.write({k: v for k,v in coverage.items()})
+                if found.empty:
+                    st.info("本次输入范围内无形态命中；不强行选股。")
+                else:
+                    st.dataframe(found,use_container_width=True)
+                    st.download_button("下载MA10候选",found.to_csv(index=False).encode("utf-8-sig"),"ma10_candidates.csv","text/csv",key="ma10_download")
+            code = st.text_input("持仓代码（仅本策略）",key="ma10_exit_symbol")
+            armed = st.checkbox("买入后曾重新站上MA5（已激活跟踪止盈）",key="ma10_armed")
+            if code and st.button("复核退出信号",key="ma10_exit"):
+                sym = history["symbol"].astype(str).str.zfill(6)
+                h = history.loc[sym.eq(code.strip().zfill(6))].copy()
+                if h.empty:
+                    st.warning("输入数据中没有该股票")
+                else:
+                    h["date"] = pd.to_datetime(h["date"],errors="raise")
+                    if h["date"].max() != pd.to_datetime(history["date"]).max() or h["date"].duplicated().any():
+                        st.warning("数据日期过期或重复，无法复核")
+                    else:
+                        st.write(exit_ma10(h,complete_bar=bar_label=="完整收盘日线",armed=armed))
+        except Exception as exc:
+            st.error(f"MA10数据检查失败：{exc}")
+    st.caption("MA10收盘破线优先；买入当日受T+1限制，首个可卖时点处理。固定8%/15%止盈不应用于本策略；组合仓位、现金与风险预算仍需另行核对。")
 
 st.divider()
 st.caption("研究与决策辅助工具，不保证收益。AI概率来自历史样本，仓位和止损优先于预测。")
