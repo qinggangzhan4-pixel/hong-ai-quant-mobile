@@ -6,7 +6,7 @@
   "legacy_single_account_initialized_date": "2026-12-07",
   "dual_account_created_date": "2026-12-08",
   "total_initial_cash": 100000,
-  "last_processed_session": "2026-12-07",
+  "last_processed_session": "2026-12-08",
   "accounts": {
     "offensive": {
       "account_id": "offensive",
@@ -19,10 +19,17 @@
       "pending_orders": [],
       "trades": [],
       "watchlist": [],
-      "last_processed_session": "2026-12-07",
+      "last_processed_session": "2026-12-08",
       "equity_history": [
         {
           "date": "2026-12-07",
+          "cash": 50000,
+          "market_value": 0,
+          "equity": 50000,
+          "return_pct": 0
+        },
+        {
+          "date": "2026-12-08",
           "cash": 50000,
           "market_value": 0,
           "equity": 50000,
@@ -73,7 +80,7 @@
           "reason": "消费方向观察，不是已确认买点"
         }
       ],
-      "last_processed_session": "2026-12-07",
+      "last_processed_session": "2026-12-08",
       "equity_history": [
         {
           "date": "2026-12-08",
@@ -128,5 +135,18 @@
     "no_cross_account_transfers": true,
     "aggregate_monitoring": "Track combined exposure and duplicated sector/symbol concentration across both portfolios; never transfer cash or P&L between accounts."
   },
-  "notes": "纯虚拟研究账户，不关联任何真实账户。原单账户于2026-12-07收盘后初始化且无成交；2026-12-08扩展为进攻型与防守型两个独立账户，各配置虚拟本金50000元。未生成历史补单。"
+  "notes": "纯虚拟研究账户，不关联任何真实账户。原单账户于2026-12-07收盘后初始化且无成交；2026-12-08扩展为进攻型与防守型两个独立账户，各配置虚拟本金50000元。未生成历史补单。",
+  "last_session_report": {
+    "date": "2026-12-08",
+    "market_state": "broad rebound, manually assessed",
+    "scan": {
+      "eligible_universe_count": null,
+      "complete_records_verified": 0,
+      "coverage_pct": null,
+      "status": "blocked: complete universe and historical data unavailable"
+    },
+    "fills": 0,
+    "new_orders": 0,
+    "reason": "No pre-recorded orders; insufficient scan coverage; no new positions."
+  }
 }
