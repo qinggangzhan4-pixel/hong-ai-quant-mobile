@@ -1,56 +1,132 @@
 {
-  "account": "AI独立模拟仓",
+  "account": "AI双策略独立模拟仓",
   "simulation_only": true,
-  "version": "v2.5.1-paper",
+  "version": "v2.5.1-paper-dual",
   "currency": "CNY",
-  "initialized_date": "2026-12-07",
-  "initial_cash": 50000,
-  "cash": 50000,
-  "positions": [],
-  "pending_orders": [],
-  "trades": [],
-  "watchlist": [
-    {
-      "symbol": "000729",
-      "name": "燕京啤酒",
-      "reason": "消费轮动观察，不是已确认买点"
-    },
-    {
-      "symbol": "600887",
-      "name": "伊利股份",
-      "reason": "消费轮动观察，不是已确认买点"
-    }
-  ],
+  "legacy_single_account_initialized_date": "2026-12-07",
+  "dual_account_created_date": "2026-12-08",
+  "total_initial_cash": 100000,
   "last_processed_session": "2026-12-07",
-  "equity_history": [
-    {
-      "date": "2026-12-07",
+  "accounts": {
+    "offensive": {
+      "account_id": "offensive",
+      "name": "进攻型模拟仓",
+      "style": "龙头接力、强势行业轮动、涨停回踩10日线；高弹性但严格止损",
+      "initialized_date": "2026-12-07",
+      "initial_cash": 50000,
       "cash": 50000,
-      "market_value": 0,
-      "equity": 50000,
-      "return_pct": 0
+      "positions": [],
+      "pending_orders": [],
+      "trades": [],
+      "watchlist": [],
+      "last_processed_session": "2026-12-07",
+      "equity_history": [
+        {
+          "date": "2026-12-07",
+          "cash": 50000,
+          "market_value": 0,
+          "equity": 50000,
+          "return_pct": 0
+        }
+      ],
+      "rules": {
+        "mainboard_only": true,
+        "exclude_st": true,
+        "initial_position_pct": 0.06,
+        "max_single_pct": 0.15,
+        "max_industry_pct": 0.3,
+        "max_total_pct": {
+          "weak": 0.45,
+          "normal": 0.7,
+          "strong": 0.8
+        },
+        "risk_per_trade_pct": 0.007,
+        "min_cash_pct": 0.2,
+        "strategies": [
+          "v2.5.0趋势/龙头接力",
+          "涨停回踩10日线"
+        ],
+        "ordinary_exit": "ATR14×2止损，止损幅度限制3%-6%；止盈+8%/+15%；5个交易日复核，最多持有10个交易日；收盘触发次日退出并披露跳空风险。",
+        "ma10_exit": "收盘跌破MA10，次日排队卖出；不设固定止盈；站回MA5后若放量跌破MA5则减仓；3-10个交易日复核。",
+        "no_averaging_down": true
+      }
+    },
+    "defensive": {
+      "account_id": "defensive",
+      "name": "防守型模拟仓",
+      "style": "主板高流动性、低波动、财务质量与稳健趋势；不追涨停、不做高波动接力",
+      "initialized_date": "2026-12-08",
+      "initial_cash": 50000,
+      "cash": 50000,
+      "positions": [],
+      "pending_orders": [],
+      "trades": [],
+      "watchlist": [
+        {
+          "symbol": "000729",
+          "name": "燕京啤酒",
+          "reason": "消费方向观察，不是已确认买点"
+        },
+        {
+          "symbol": "600887",
+          "name": "伊利股份",
+          "reason": "消费方向观察，不是已确认买点"
+        }
+      ],
+      "last_processed_session": "2026-12-07",
+      "equity_history": [
+        {
+          "date": "2026-12-08",
+          "cash": 50000,
+          "market_value": 0,
+          "equity": 50000,
+          "return_pct": 0
+        }
+      ],
+      "rules": {
+        "mainboard_only": true,
+        "exclude_st": true,
+        "initial_position_pct": 0.05,
+        "max_single_pct": 0.1,
+        "max_industry_pct": 0.2,
+        "max_total_pct": {
+          "weak": 0.25,
+          "normal": 0.45,
+          "strong": 0.6
+        },
+        "risk_per_trade_pct": 0.0035,
+        "min_cash_pct": 0.4,
+        "strategies": [
+          "低波动/高流动性筛选",
+          "财务质量与稳健趋势",
+          "MA10仅作趋势风控参考，不做涨停接力"
+        ],
+        "entry_filter": "仅在可验证财务质量、成交流动性、行业归属和日线数据齐全时考虑；价格高于上行MA30，回踩MA10企稳，不追高、不买连续急涨标的。",
+        "exit_rule": "ATR14×2止损，止损幅度限制4%-6%；分段止盈+8%/+12%；10个交易日复核，最多持有20个交易日；收盘触发次日退出并披露跳空风险。",
+        "no_averaging_down": true
+      }
+    }
+  },
+  "combined_equity_history": [
+    {
+      "date": "2026-12-08",
+      "offensive_equity": 50000,
+      "defensive_equity": 50000,
+      "total_equity": 100000,
+      "total_return_pct": 0
     }
   ],
-  "rules": {
-    "mainboard_only": true,
-    "exclude_st": true,
-    "initial_position_pct": 0.06,
-    "max_single_pct": 0.15,
-    "max_industry_pct": 0.3,
-    "max_total_pct": {
-      "weak": 0.45,
-      "normal": 0.7,
-      "strong": 0.8
-    },
-    "risk_per_trade_pct": 0.007,
-    "min_cash_pct": 0.2,
+  "common_execution_rules": {
     "lot_size": 100,
     "commission_rate": 0.00025,
     "min_commission": 5,
     "simulated_sell_stamp_rate": 0.0005,
     "slippage_pct": 0.001,
-    "execution": "Next trading session open for orders generated from previous completed session; no retroactive fills; no same-day sale of newly purchased shares; no fill on suspended/locked limit or unverified quote.",
-    "strategy": "v2.5.0 trend/relay plus MA10 pullback experimental EOD variant; no trade if evidence or risk data insufficient."
+    "execution": "Only pre-recorded next-session orders may be simulated using verified actual next-session open prices; apply 0.1% adverse slippage and adverse 0.01 CNY rounding; no retrospective signal/order creation; no same-day sale of newly bought shares; no fill when suspended, locked at limit, or quote is unverified.",
+    "no_real_broker": true,
+    "no_real_orders": true,
+    "no_cross_account_transfers": true,
+    "aggregate_monitoring": "Track combined exposure and duplicated sector/symbol concentration across both portfolios; never transfer cash or P&L between accounts."
   },
-  "notes": "独立虚拟资金，不关联任何真实账户。2026-12-07收盘后初始化，无历史补单；本文件只记录虚拟交易。"
+  "notes": "纯虚拟研究账户，不关联任何真实账户。原单账户于2026-12-07收盘后初始化且无成交；2026-12-08扩展为进攻型与防守型两个独立账户，各配置虚拟本金50000元。未生成历史补单。"
 }
