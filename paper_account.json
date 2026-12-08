@@ -11,7 +11,7 @@
     "offensive": {
       "account_id": "offensive",
       "name": "进攻型模拟仓",
-      "style": "龙头接力、强势行业轮动、涨停回踩10日线；高弹性但严格止损",
+      "style": "龙头接力、强势行业轮动、涨停回踩10日线、尾盘资金惯性隔日超短（研究待启用）；高弹性但严格止损",
       "initialized_date": "2026-12-07",
       "initial_cash": 50000,
       "cash": 50000,
@@ -51,11 +51,86 @@
         "min_cash_pct": 0.2,
         "strategies": [
           "v2.5.0趋势/龙头接力",
-          "涨停回踩10日线"
+          "涨停回踩10日线",
+          "尾盘资金惯性·隔日超短战法"
         ],
         "ordinary_exit": "ATR14×2止损，止损幅度限制3%-6%；止盈+8%/+15%；5个交易日复核，最多持有10个交易日；收盘触发次日退出并披露跳空风险。",
         "ma10_exit": "收盘跌破MA10，次日排队卖出；不设固定止盈；站回MA5后若放量跌破MA5则减仓；3-10个交易日复核。",
-        "no_averaging_down": true
+        "no_averaging_down": true,
+        "tail_momentum_overnight": {
+          "strategy_id": "tail_momentum_overnight_v1",
+          "name": "尾盘资金惯性·隔日超短战法",
+          "added_date": "2026-12-08",
+          "status": "research_only_execution_blocked",
+          "execution_enabled": false,
+          "rationale": "检验尾盘资金惯性与次日溢价，不保证盈利；不得使用收盘后已知信息倒推尾盘成交。",
+          "universe": {
+            "mainboard_only": true,
+            "exclude_st": true,
+            "float_market_cap_cny": [
+              5000000000,
+              50000000000
+            ],
+            "turnover_pct": [
+              5,
+              10
+            ],
+            "volume_ratio_strictly_above": 1.2,
+            "hot_sector_required": true
+          },
+          "entry": {
+            "screen_time_bjt": "14:20-14:40",
+            "buy_window_bjt": "14:30-14:55",
+            "preferred_buy_window_bjt": "14:45-14:55",
+            "patterns": [
+              "连续小阳、重心上移",
+              "回踩MA5、缩量企稳、尾盘翻红"
+            ],
+            "required": [
+              "板块热度靠前且有联动",
+              "分时全天在均价黄线上方",
+              "尾盘不回落、小幅抬升",
+              "温和阶梯放量、无出货阴线",
+              "非当日暴涨高位票"
+            ],
+            "exclude": [
+              "大阴线破位",
+              "高位巨量长上影或连续冲高放量",
+              "尾盘突袭孤票",
+              "高位连续放量且换手超12%",
+              "利好兑现冲高",
+              "一字板开板爆量",
+              "打板或早盘追高"
+            ],
+            "data_rule": "所有条件须用下单前时点可得的可验证行情、分时均价、成交量、换手、量比和板块数据；收盘量比仅作事后研究，不能用于当日尾盘订单；执行前需明确并验证当时量比口径。"
+          },
+          "exit": {
+            "preferred_next_session_window_bjt": "09:30-09:45",
+            "take_profit_pct": [
+              2,
+              5
+            ],
+            "weak_momentum": "冲高无力即兑现，即使仅1%；平开或低开无承接、竞价显著弱于板块、跌破分时均价或MA5伴分时破位，下一可成交时点退出。",
+            "stop_loss_pct": 3,
+            "holding": "原则上次一交易日兑现，不主动延长持有；T+1、跳空、停牌及跌停无法成交可导致损失超过3%，保留退出指令。"
+          },
+          "risk": {
+            "max_strategy_positions": 2,
+            "strong_market_strategy_exposure_max": 0.5,
+            "choppy_market_strategy_exposure_max": 0.2,
+            "broad_decline_strategy_exposure_max": 0,
+            "initial_position_pct": 0.06,
+            "account_risk_per_trade_pct": 0.007,
+            "rule": "强市30%-50%、震荡0%-20%为原策略仓位区间参考，不强制达到下限；采用原进攻仓首仓6%、单股15%、行业30%、现金20%及账户总仓上限与本策略限制中更严格者；弱势普跌不新开本策略；不亏损补仓。"
+          },
+          "activation_requirements": [
+            "可靠且覆盖合格主板股票池的分钟级/分时行情与行业风险数据",
+            "能够在尾盘买入前记录信号和订单、次日早盘按时间顺序核实成交及退出条件的执行流程",
+            "明确可量化的形态/热度/分时承接和退出判定并经无前视偏差回测",
+            "保留T+1、费用、滑点、涨跌停和SHA账本规则"
+          ],
+          "current_handling": "现有08:00和19:00灵活任务仅研究和报告数据可用性，不生成此策略订单、不补造历史成交、不用次日开盘买入冒充尾盘买入；收盘扫描不代表原策略已执行。启用前需补足能力并另行配置。"
+        }
       }
     },
     "defensive": {
