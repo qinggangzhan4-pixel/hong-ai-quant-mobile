@@ -6,7 +6,7 @@
   "legacy_single_account_initialized_date": "2026-12-07",
   "dual_account_created_date": "2026-12-08",
   "total_initial_cash": 100000,
-  "last_processed_session": "2026-12-08",
+  "last_processed_session": "2026-12-09",
   "accounts": {
     "offensive": {
       "account_id": "offensive",
@@ -19,7 +19,7 @@
       "pending_orders": [],
       "trades": [],
       "watchlist": [],
-      "last_processed_session": "2026-12-08",
+      "last_processed_session": "2026-12-09",
       "equity_history": [
         {
           "date": "2026-12-07",
@@ -30,6 +30,13 @@
         },
         {
           "date": "2026-12-08",
+          "cash": 50000,
+          "market_value": 0,
+          "equity": 50000,
+          "return_pct": 0
+        },
+        {
+          "date": "2026-12-09",
           "cash": 50000,
           "market_value": 0,
           "equity": 50000,
@@ -155,10 +162,17 @@
           "reason": "消费方向观察，不是已确认买点"
         }
       ],
-      "last_processed_session": "2026-12-08",
+      "last_processed_session": "2026-12-09",
       "equity_history": [
         {
           "date": "2026-12-08",
+          "cash": 50000,
+          "market_value": 0,
+          "equity": 50000,
+          "return_pct": 0
+        },
+        {
+          "date": "2026-12-09",
           "cash": 50000,
           "market_value": 0,
           "equity": 50000,
@@ -196,6 +210,13 @@
       "defensive_equity": 50000,
       "total_equity": 100000,
       "total_return_pct": 0
+    },
+    {
+      "date": "2026-12-09",
+      "offensive_equity": 50000,
+      "defensive_equity": 50000,
+      "total_equity": 100000,
+      "total_return_pct": 0
     }
   ],
   "common_execution_rules": {
@@ -212,16 +233,17 @@
   },
   "notes": "纯虚拟研究账户，不关联任何真实账户。原单账户于2026-12-07收盘后初始化且无成交；2026-12-08扩展为进攻型与防守型两个独立账户，各配置虚拟本金50000元。未生成历史补单。",
   "last_session_report": {
-    "date": "2026-12-08",
-    "market_state": "broad rebound, manually assessed",
+    "date": "2026-12-09",
+    "market_state": "weak, manually assessed; broad decline and lower turnover",
     "scan": {
       "eligible_universe_count": null,
       "complete_records_verified": 0,
       "coverage_pct": null,
-      "status": "blocked: complete universe and historical data unavailable"
+      "status": "blocked: full universe and historical data unavailable"
     },
     "fills": 0,
     "new_orders": 0,
-    "reason": "No pre-recorded orders; insufficient scan coverage; no new positions."
+    "reason": "No pre-recorded orders; no positions; insufficient scan coverage",
+    "tail_momentum_status": "research_only_execution_blocked"
   }
 }
