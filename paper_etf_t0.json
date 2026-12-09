@@ -1,0 +1,144 @@
+{
+  "account": "ETF T+0独立模拟账户",
+  "simulation_only": true,
+  "version": "v1.0-paper-etf-t0",
+  "currency": "CNY",
+  "initialized_date": "2026-12-09",
+  "initial_cash": 10000,
+  "cash": 10000,
+  "market_value": 0,
+  "equity": 10000,
+  "positions": [],
+  "pending_orders": [],
+  "trades": [],
+  "daily_records": [],
+  "watchlist": [
+    {
+      "symbol": "513310",
+      "name": "中韩半导体ETF",
+      "sector": "半导体",
+      "exchange": "SSE",
+      "t0_status": "verify_each_session"
+    },
+    {
+      "symbol": "513120",
+      "name": "港股创新药ETF",
+      "sector": "创新药",
+      "exchange": "SSE",
+      "t0_status": "verify_each_session"
+    },
+    {
+      "symbol": "513100",
+      "name": "纳指ETF",
+      "sector": "海外科技",
+      "exchange": "SSE",
+      "t0_status": "verify_each_session"
+    },
+    {
+      "symbol": "513130",
+      "name": "恒生科技ETF",
+      "sector": "港股科技",
+      "exchange": "SSE",
+      "t0_status": "verify_each_session"
+    },
+    {
+      "symbol": "513350",
+      "name": "标普油气ETF",
+      "sector": "能源",
+      "exchange": "SSE",
+      "t0_status": "verify_each_session"
+    },
+    {
+      "symbol": "159981",
+      "name": "能源化工ETF",
+      "sector": "能源化工",
+      "exchange": "SZSE",
+      "t0_status": "verify_each_session"
+    },
+    {
+      "symbol": "518880",
+      "name": "黄金ETF",
+      "sector": "黄金",
+      "exchange": "SSE",
+      "t0_status": "verify_each_session"
+    }
+  ],
+  "universe_policy": {
+    "scope": "Scan all exchange-listed ETFs confirmed eligible for same-day round-trip trading, not only the initial watchlist.",
+    "sectors": [
+      "半导体与AI",
+      "能源与油气",
+      "能源化工",
+      "创新药与生物科技",
+      "港股市场",
+      "海外主要指数",
+      "黄金与商品"
+    ],
+    "exclude": [
+      "T+1普通境内股票ETF",
+      "停牌或临停",
+      "流动性不足",
+      "涨跌停或无法核实可成交状态",
+      "IOPV/参考净值不可用或明显滞后且无法合理估值",
+      "异常溢价/折价",
+      "行情时间戳过期"
+    ]
+  },
+  "execution_rules": {
+    "t0_eligibility": "每个交易日逐只核验基金合同、交易所品种分类及当日交易状态；不得仅凭ETF名称或代码推断T+0。",
+    "lot_size": 100,
+    "max_concurrent_positions": 2,
+    "max_single_etf_exposure_pct": 0.3,
+    "max_total_exposure_pct": 0.5,
+    "max_trade_risk_pct_of_equity": 0.005,
+    "max_daily_loss_pct_of_equity": 0.01,
+    "stop_after_consecutive_losses": 2,
+    "max_round_trips_per_day": 3,
+    "entry_window_bjt": "13:05-14:40",
+    "no_entry_first_minutes_after_open": 5,
+    "intraday_signal": [
+      "5分钟和15分钟趋势方向一致或出现有效VWAP收复",
+      "价格站上VWAP并经回踩确认，或放量突破早盘/盘中关键高点",
+      "成交额、盘口深度和成交量满足流动性要求",
+      "折溢价与IOPV时点可核验且未超过预设风险阈值",
+      "扣除双边费用和不利滑点后，预期收益仍为正且超过成本缓冲"
+    ],
+    "exit": [
+      "日内信号失效或有效跌破VWAP/回踩低点时退出",
+      "单笔亏损触及风险预算时退出",
+      "盈利达到目标后采用分批止盈或跟踪止盈",
+      "原则上当日平仓，不主动隔夜；若因停牌或交易限制无法平仓，单独标记隔夜风险"
+    ],
+    "no_averaging_down": true,
+    "leverage_and_margin": false,
+    "order_execution": "仅模拟；按可核验实时或分钟行情和模拟滑点估算成交，不得声称连接真实券商或真实成交。",
+    "fee_assumption": {
+      "commission_rate_per_side": 0.00025,
+      "min_commission_per_side_cny": 5,
+      "stamp_duty": 0,
+      "note": "模拟假设；ETF实际佣金、最低收费及其他费用以具体券商和基金交易规则为准。"
+    },
+    "slippage_assumption": {
+      "adverse_pct_per_side": 0.001,
+      "note": "每次买卖均按0.1%不利滑点估算，作为保守模拟假设。"
+    },
+    "data_requirements": [
+      "行情必须记录北京时间时间戳和来源",
+      "盘中信号优先使用1分钟/5分钟K线、成交量、成交额和VWAP",
+      "折溢价/IOPV缺失或失真时不新开仓",
+      "无法获得连续盘中数据时不得宣称持续盯盘或自动成交"
+    ]
+  },
+  "equity_history": [
+    {
+      "date": "2026-12-09",
+      "cash": 10000,
+      "market_value": 0,
+      "equity": 10000,
+      "return_pct": 0,
+      "note": "账户建立；未发生交易。"
+    }
+  ],
+  "last_processed_session": null,
+  "notes": "独立于进攻型与防守型A股模拟账户。初始虚拟本金10000元，不与其他账户划转资金。只允许经核实具备T+0资格的ETF进行模拟日内回转；本文件创建不代表已买入或已生成订单。"
+}
