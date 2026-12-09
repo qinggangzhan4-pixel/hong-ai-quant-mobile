@@ -11,7 +11,70 @@
   "positions": [],
   "pending_orders": [],
   "trades": [],
-  "daily_records": [],
+  "daily_records": [
+    {
+      "date": "2026-12-09",
+      "as_of_bjt": "2026-12-09 13:05",
+      "run_type": "initial_afternoon_trial_check",
+      "scan_scope": "initial seven-symbol watchlist sample; not a full-market T+0 ETF universe scan",
+      "coverage": {
+        "watchlist_count": 7,
+        "latest_quote_verified": 6,
+        "latest_quote_missing": [
+          "513100"
+        ],
+        "full_t0_universe_scanned": false
+      },
+      "observations": [
+        {
+          "symbol": "513120",
+          "name": "港股创新药ETF",
+          "last_observed_price": 1.23,
+          "observation_time_bjt": "2026-12-09 13:05",
+          "status": "weak; below morning VWAP; no entry"
+        },
+        {
+          "symbol": "513310",
+          "name": "中韩半导体ETF",
+          "last_observed_price": 3.751,
+          "observation_time_bjt": "2026-12-09 13:05",
+          "status": "rebound candle only; needs follow-through and premium check"
+        },
+        {
+          "symbol": "513350",
+          "name": "标普油气ETF",
+          "last_observed_price": 1.219,
+          "observation_time_bjt": "2026-12-09 13:05",
+          "status": "small move; insufficient confirmation"
+        },
+        {
+          "symbol": "159981",
+          "name": "能源化工ETF",
+          "last_observed_price": 1.818,
+          "observation_time_bjt": "2026-12-09 13:05",
+          "status": "near intraday VWAP; insufficient post-open bars"
+        },
+        {
+          "symbol": "518880",
+          "name": "黄金ETF",
+          "last_observed_price": 7.698,
+          "observation_time_bjt": "2026-12-09 13:05",
+          "status": "early rebound; insufficient confirmation"
+        },
+        {
+          "symbol": "513130",
+          "name": "恒生科技ETF",
+          "last_observed_price": 0.431,
+          "observation_time_bjt": "2026-12-09 13:05",
+          "status": "weak/flat; no entry"
+        }
+      ],
+      "trades": 0,
+      "new_orders": 0,
+      "result": "No simulated trade or pending order. Only the first post-lunch 5-minute bars were available, one watchlist quote was unavailable, and full T+0 eligibility/premium checks were not complete. Wait for further confirmed intraday data.",
+      "data_source": "Eastmoney public quote and intraday K-line endpoints; snapshot only, not a continuous feed."
+    }
+  ],
   "watchlist": [
     {
       "symbol": "513310",
@@ -140,5 +203,5 @@
     }
   ],
   "last_processed_session": null,
-  "notes": "独立于进攻型与防守型A股模拟账户。初始虚拟本金10000元，不与其他账户划转资金。只允许经核实具备T+0资格的ETF进行模拟日内回转；本文件创建不代表已买入或已生成订单。"
+  "notes": "独立于进攻型与防守型A股模拟账户。初始虚拟本金10000元，不与其他账户划转资金。只允许经核实具备T+0资格的ETF进行模拟日内回转；本文件创建不代表已买入或已生成订单。 2026-12-09建立ETF T+0独立账本，初始观察未产生交易或待执行订单。"
 }
