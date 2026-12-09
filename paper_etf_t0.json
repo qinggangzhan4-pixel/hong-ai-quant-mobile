@@ -73,6 +73,15 @@
       "new_orders": 0,
       "result": "No simulated trade or pending order. Only the first post-lunch 5-minute bars were available, one watchlist quote was unavailable, and full T+0 eligibility/premium checks were not complete. Wait for further confirmed intraday data.",
       "data_source": "Eastmoney public quote and intraday K-line endpoints; snapshot only, not a continuous feed."
+    },
+    {
+      "date": "2026-12-09",
+      "as_of_bjt": "2026-12-09 19:26",
+      "run_type": "close_review",
+      "scan_scope": "prior ledger seven-symbol sample only; no fresh complete eligibility or close scan",
+      "trades": 0,
+      "new_orders": 0,
+      "result": "No pre-recorded intraday orders or positions; no retrospective trades; watchlist retained."
     }
   ],
   "watchlist": [
@@ -199,9 +208,9 @@
       "market_value": 0,
       "equity": 10000,
       "return_pct": 0,
-      "note": "账户建立；未发生交易。"
+      "note": "Established and close-reviewed; no trades."
     }
   ],
-  "last_processed_session": null,
+  "last_processed_session": "2026-12-09",
   "notes": "独立于进攻型与防守型A股模拟账户。初始虚拟本金10000元，不与其他账户划转资金。只允许经核实具备T+0资格的ETF进行模拟日内回转；本文件创建不代表已买入或已生成订单。 2026-12-09建立ETF T+0独立账本，初始观察未产生交易或待执行订单。"
 }
