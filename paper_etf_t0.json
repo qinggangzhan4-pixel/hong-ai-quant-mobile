@@ -82,6 +82,15 @@
       "trades": 0,
       "new_orders": 0,
       "result": "No pre-recorded intraday orders or positions; no retrospective trades; watchlist retained."
+    },
+    {
+      "date": "2026-12-10",
+      "as_of_bjt": "2026-12-10 19:14",
+      "run_type": "close_review",
+      "scan_scope": "existing watchlist retained; no complete fresh eligibility or intraday scan",
+      "trades": 0,
+      "new_orders": 0,
+      "result": "No pre-recorded intraday orders or positions; no retrospective trades."
     }
   ],
   "watchlist": [
@@ -209,8 +218,15 @@
       "equity": 10000,
       "return_pct": 0,
       "note": "Established and close-reviewed; no trades."
+    },
+    {
+      "date": "2026-12-10",
+      "cash": 10000,
+      "market_value": 0,
+      "equity": 10000,
+      "return_pct": 0
     }
   ],
-  "last_processed_session": "2026-12-09",
+  "last_processed_session": "2026-12-10",
   "notes": "独立于进攻型与防守型A股模拟账户。初始虚拟本金10000元，不与其他账户划转资金。只允许经核实具备T+0资格的ETF进行模拟日内回转；本文件创建不代表已买入或已生成订单。 2026-12-09建立ETF T+0独立账本，初始观察未产生交易或待执行订单。"
 }
