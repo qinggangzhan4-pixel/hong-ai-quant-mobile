@@ -37,7 +37,10 @@ def validate_market_data(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def add_features(df: pd.DataFrame) -> pd.DataFrame:
+def add_features(df: pd.DataFrame, bbi_periods=(3, 6, 12, 24)) -> pd.DataFrame:
+    bbi_periods = tuple(int(period) for period in bbi_periods)
+    if len(bbi_periods) != 4 or any(period <= 0 for period in bbi_periods):
+        raise ValueError("BBI必须提供4个正整数周期，例如(3, 6, 12, 24)")
     x = validate_market_data(df)
     chunks = []
     for symbol, g in x.groupby("symbol", sort=False):
@@ -48,8 +51,8 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
         for n in [5, 10, 20, 60]:
             g[f"ma{n}"] = g["close"].rolling(n).mean()
             g[f"ma{n}_dist"] = g["close"] / g[f"ma{n}"] - 1
-        # BBI多空指标（常用参数3、6、12、24）：四条均线的算术平均。
-        bbi_components = [g["close"].rolling(n).mean() for n in (3, 6, 12, 24)]
+        # BBI多空指标：四条指定周期均线的算术平均，默认(3,6,12,24)。
+        bbi_components = [g["close"].rolling(n).mean() for n in bbi_periods]
         g["bbi"] = sum(bbi_components) / 4.0
         g["bbi_dist"] = g["close"] / g["bbi"] - 1
         g["ma5_slope3"] = g["ma5"] / g["ma5"].shift(3) - 1
