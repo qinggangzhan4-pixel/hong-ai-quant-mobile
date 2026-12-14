@@ -4,6 +4,7 @@ import pandas as pd
 from .features import add_features
 from .scoring import score_row
 from .relay import relay_watch
+from .auction_breakout import auction_breakout_watch
 from .risk import plan_position, portfolio_risk
 from .ml_model import load_model, predict_probability
 
@@ -59,6 +60,11 @@ def score_universe(market_df: pd.DataFrame, config: dict, holdings: pd.DataFrame
     latest["relay_status"] = [r["relay_status"] for r in relay_results]
     latest["relay_reasons"] = ["；".join(r["relay_reasons"]) for r in relay_results]
 
+    # 新增首板/连板竞价与尾盘潜伏首板独立筛选；只输出研究状态，不生成交易订单。
+    auction_results = latest.apply(lambda r: auction_breakout_watch(r, config), axis=1)
+    auction_frame = pd.DataFrame(auction_results.tolist())
+    latest = pd.concat([latest.reset_index(drop=True), auction_frame.reset_index(drop=True)], axis=1)
+
     plans = []
     for _, row in latest.iterrows():
         plan = plan_position(row, config, holdings)
@@ -83,6 +89,10 @@ def score_universe(market_df: pd.DataFrame, config: dict, holdings: pd.DataFrame
         "date", "symbol", "name", "industry", "sector_category", "consumer_quality_score", "close", "ret_1",
         "market_score", "industry_score", "quality_score", "trend_score", "execution_score",
         "rule_score", "ml_probability", "combined_score", "relay_score", "relay_status", "signal",
+        "auction_first_board_status", "auction_first_board_reasons", "auction_first_board_missing",
+        "auction_one_to_two_status", "auction_one_to_two_reasons", "auction_one_to_two_missing",
+        "auction_consecutive_status", "auction_consecutive_reasons", "auction_consecutive_missing",
+        "auction_tail_first_status", "auction_tail_first_reasons", "auction_tail_first_missing",
         "entry_price", "stop_price", "stop_pct", "suggested_shares", "suggested_value", "action",
         "ma5", "ma10", "ma20", "prior_high20", "breakout20", "gap",
         "market_breadth_ma20", "industry_ret_1", "industry_ret_5", "industry_ret_10", "industry_breadth_ma20",
