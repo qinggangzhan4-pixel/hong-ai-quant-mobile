@@ -401,7 +401,11 @@ def _fetch_one_history(symbol: str, name: str, snapshot_row: dict, start: str, e
         if c not in hist.columns:
             hist[c] = np.nan
     hist["is_st"] = hist["is_st"].fillna(False)
-    hist["is_limit_up"] = hist["is_limit_up"].fillna(False)
+    # 历史日K接口不直接提供 is_limit_up；仅对沪深主板样本用日涨幅>=9.5%作研究近似。
+    # 这不是交易所精确涨停价，ST/新股/特殊制度样本仍须排除或另行核验。
+    inferred_limit = pd.to_numeric(hist.get("pct_change"), errors="coerce") >= 9.5
+    hist["is_limit_up"] = hist["is_limit_up"].where(hist["is_limit_up"].notna(), inferred_limit)
+    hist["is_limit_up"] = hist["is_limit_up"].fillna(False).astype(bool)
 
     live_df = pd.DataFrame([live])
     cols = sorted(set(hist.columns).union(live_df.columns))
