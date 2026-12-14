@@ -32,8 +32,8 @@ def _mainboard(symbol: str) -> bool:
 def turning_point_watch(row, config: dict | None = None) -> dict:
     """拐点战法（转折K）研究筛选；只给状态，不生成模拟订单。
 
-    原图的五个确认字段必须由可核验的数据适配器提供。
-    对“重心过前三”“放量过前三”“多空线”不自行猜测计算口径。
+    扫货板、回踩支撑、重心过前三和放量过前三由可核验数据源提供；
+    多空线按常用BBI(3,6,12,24)计算，并要求收盘价高于BBI。
     """
     cfg = (config or {}).get("turning_point", {})
     if not cfg.get("enabled", True):
@@ -71,7 +71,6 @@ def turning_point_watch(row, config: dict | None = None) -> dict:
         ("pullback_support_held", "洗盘回踩关键支撑守住"),
         ("center_breaks_prev3", "重心过前三（原图计算口径待确认）"),
         ("volume_breaks_prev3", "放量过前三（原图比较口径待确认）"),
-        ("above_bull_bear_line", "站上多空线（指标定义待确认）"),
     ]
     missing, failed, passed = [], [], []
     for field, label in checks:
@@ -82,6 +81,19 @@ def turning_point_watch(row, config: dict | None = None) -> dict:
             passed.append(label)
         else:
             failed.append(label)
+
+    # “站上多空线”已明确为BBI：使用常用(3,6,12,24)参数，收盘价必须高于BBI。
+    try:
+        close = float(row.get("close"))
+        bbi = float(row.get("bbi"))
+        if pd.isna(close) or pd.isna(bbi):
+            raise ValueError("BBI或收盘价为空")
+        if close > bbi:
+            passed.append("收盘价站上BBI多空线")
+        else:
+            failed.append("收盘价未站上BBI多空线")
+    except (TypeError, ValueError):
+        missing.append("BBI或收盘价数据不足")
 
     if missing:
         status = "data_missing"
