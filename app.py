@@ -861,6 +861,10 @@ with tab4:
                 "名称": rr.get("name",""),
                 "综合分": round(float(rr.get("combined_score", rr.get("rule_score", 0))), 1),
                 "状态": lv["status"],
+                "首板竞价": rr.get("auction_first_board_status", "data_missing"),
+                "1进2竞价": rr.get("auction_one_to_two_status", "data_missing"),
+                "连板竞价": rr.get("auction_consecutive_status", "definition_pending"),
+                "尾盘潜伏首B": rr.get("auction_tail_first_status", "data_missing"),
                 "现价": round(float(rr.get("close", 0)), 3),
                 "回踩下沿": None if pd.isna(lv["buy_low"]) else round(float(lv["buy_low"]), 3),
                 "回踩上沿": None if pd.isna(lv["buy_high"]) else round(float(lv["buy_high"]), 3),
@@ -873,6 +877,7 @@ with tab4:
         result_df = pd.DataFrame(rows)
         st.dataframe(result_df, use_container_width=True, hide_index=True)
         st.caption("优先看“✅回踩买点 / ✅突破买点”；“⏳等待触发”不要追；“🔥过热勿追 / ❌不买”直接跳过。")
+        st.caption("新增首板/1进2/连板/尾盘潜伏首B仅为独立研究筛选；竞价字段缺失会显示 data_missing，不会自动下单。")
 
         top_ready = result_df[result_df["状态"].astype(str).str.startswith("✅")]
         if len(top_ready):
