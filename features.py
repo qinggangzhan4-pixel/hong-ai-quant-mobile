@@ -111,7 +111,7 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
 
         # 以下字段必须来自带时间戳的竞价/尾盘行情源；缺失时策略返回 data_missing，不推测。
         for c in [
-            "auction_turnover_rate_pct", "auction_open_pct", "auction_volume_ratio",
+            "auction_turnover_rate_pct", "auction_volume_ratio",
             "auction_0925_locked_limit_up", "open_locked_limit_up",
             "volume_not_shrinking", "closing_auction_amount",
         ]:
