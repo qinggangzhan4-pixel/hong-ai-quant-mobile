@@ -48,6 +48,38 @@ relay:
   turnover_redline: 0.16
   turnover_hard_redline: 0.20
 
+
+auction_breakout:
+  enabled: true
+  execution_enabled: false
+  mainboard_only: true
+  exclude_st: true
+  exclude_chinext: true
+  exclude_star_market: true
+  exclude_bse: true
+  first_board:
+    auction_turnover_rate_min_pct: 0.1
+    open_gap_min_pct: 3.0
+    prev2_amplitude_max_pct: 18.6
+    limit_up_count_3m_min: 1
+  one_to_two:
+    open_gap_min_pct: 3.0
+    prev_day_turnover_min_pct: 8.0
+    auction_volume_ratio_min: 10.0
+    limit_up_count_3m_min: 1
+  consecutive_board:
+    definition_pending: true
+  tail_end_first_board:
+    volume_ratio_min: 3.0
+    volume_ratio_max: 10.0
+    pct_change_min_pct: 3.0
+    pct_change_max_pct: 8.0
+    min_price: 4.0
+    turnover_min_pct: 2.0
+    turnover_max_pct: 15.0
+    closing_auction_amount_min_cny: 5000000
+    speed_min: 0.0
+
 costs:
   commission: 0.00025
   min_commission: 5.0
