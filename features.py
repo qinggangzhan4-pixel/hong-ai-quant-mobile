@@ -48,6 +48,10 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
         for n in [5, 10, 20, 60]:
             g[f"ma{n}"] = g["close"].rolling(n).mean()
             g[f"ma{n}_dist"] = g["close"] / g[f"ma{n}"] - 1
+        # BBI多空指标（常用参数3、6、12、24）：四条均线的算术平均。
+        bbi_components = [g["close"].rolling(n).mean() for n in (3, 6, 12, 24)]
+        g["bbi"] = sum(bbi_components) / 4.0
+        g["bbi_dist"] = g["close"] / g["bbi"] - 1
         g["ma5_slope3"] = g["ma5"] / g["ma5"].shift(3) - 1
         g["ma10_slope3"] = g["ma10"] / g["ma10"].shift(3) - 1
         g["vol_ma5"] = g["volume"].rolling(5).mean()
