@@ -867,6 +867,7 @@ with tab4:
                 "尾盘潜伏首B": rr.get("auction_tail_first_status", "data_missing"),
                 "拐点转折K": rr.get("turning_point_status", "data_missing"),
                 "现价": round(float(rr.get("close", 0)), 3),
+                "BBI": round(float(rr.get("bbi", np.nan)), 3) if pd.notna(rr.get("bbi", np.nan)) else None,
                 "回踩下沿": None if pd.isna(lv["buy_low"]) else round(float(lv["buy_low"]), 3),
                 "回踩上沿": None if pd.isna(lv["buy_high"]) else round(float(lv["buy_high"]), 3),
                 "突破确认": None if pd.isna(lv["breakout"]) else round(float(lv["breakout"]), 3),
@@ -878,7 +879,7 @@ with tab4:
         result_df = pd.DataFrame(rows)
         st.dataframe(result_df, use_container_width=True, hide_index=True)
         st.caption("优先看“✅回踩买点 / ✅突破买点”；“⏳等待触发”不要追；“🔥过热勿追 / ❌不买”直接跳过。")
-        st.caption("新增首板/1进2/连板/尾盘潜伏首B及拐点转折K均为独立研究筛选；关键字段缺失会显示 data_missing，不会自动下单。")
+        st.caption("新增首板/1进2/连板/尾盘潜伏首B及拐点转折K均为独立研究筛选；拐点转折K按收盘价高于BBI(3,6,12,24)判断多空线；其他关键字段缺失会显示 data_missing，不会自动下单。")
 
         top_ready = result_df[result_df["状态"].astype(str).str.startswith("✅")]
         if len(top_ready):
@@ -1045,6 +1046,7 @@ with tab5:
                 "现价": round(float(rr.get("close",0)),2),
                 "MA5": round(float(rr.get("ma5",np.nan)),2) if pd.notna(rr.get("ma5")) else None,
                 "MA10": round(float(rr.get("ma10",np.nan)),2) if pd.notna(rr.get("ma10")) else None,
+                "BBI": round(float(rr.get("bbi",np.nan)),2) if pd.notna(rr.get("bbi",np.nan)) else None,
                 "回踩区间": f"{lv['buy_low']:.2f}–{lv['buy_high']:.2f}" if pd.notna(lv["buy_low"]) and pd.notna(lv["buy_high"]) else "数据不足",
                 "突破确认": round(float(lv["breakout"]),2) if pd.notna(lv["breakout"]) else None,
                 "止损": round(float(lv["stop"]),2) if pd.notna(lv["stop"]) else None,
@@ -1064,7 +1066,7 @@ with tab5:
             })
         st.markdown("### 八只股票正式量化结果（已叠加全球市场因子）")
         st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
-        st.caption("突破信号要求站上前20日高点上方约0.2%，且量比至少1.2；回踩参考MA5/MA10。拐点转折K仅研究展示，指标定义或数据缺失时不生成买单。止盈按计划入场参考价计算，未触发前不是实际订单。")
+        st.caption("突破信号要求站上前20日高点上方约0.2%，且量比至少1.2；回踩参考MA5/MA10。拐点转折K按收盘价高于BBI(3,6,12,24)判断多空线，其他指标或数据缺失时不生成买单。止盈按计划入场参考价计算，未触发前不是实际订单。")
         csv = watch_state.to_csv(index=False).encode("utf-8-sig")
         st.download_button("下载观察池评分CSV", csv, "mainboard_tech_watchlist_scores.csv", "text/csv")
     else:
