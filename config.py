@@ -2,7 +2,10 @@ from __future__ import annotations
 from pathlib import Path
 import yaml
 
-DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[1] / "config.yaml"
+_MODULE_DIR = Path(__file__).resolve().parent
+DEFAULT_CONFIG_PATH = _MODULE_DIR / "config.yaml"
+if not DEFAULT_CONFIG_PATH.exists():
+    DEFAULT_CONFIG_PATH = _MODULE_DIR.parent / "config.yaml"
 
 
 def load_config(path: str | None = None) -> dict:
