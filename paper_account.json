@@ -166,7 +166,8 @@
             "volume_not_shrinking_required": true,
             "limit_up_count_last_3_months_gt": 0,
             "auction_0925_not_locked_limit_up": true,
-            "previous_session_not_limit_up": true
+            "previous_session_not_limit_up": true,
+            "open_gap_source": "实际开盘价/前收盘价-1；不是9:25竞价参考价"
           },
           "one_to_two": {
             "auction_open_pct_gt": 3,
@@ -175,7 +176,8 @@
             "auction_volume_ratio_gt": 10,
             "limit_up_count_last_3_months_gt": 1,
             "previous_session_limit_up": true,
-            "current_open_not_locked_limit_up": true
+            "current_open_not_locked_limit_up": true,
+            "open_gap_source": "实际开盘价/前收盘价-1；不是9:25竞价参考价"
           },
           "consecutive_board": {
             "source_conditions": "原图所示条件与1进2逐项相同",
@@ -208,12 +210,12 @@
           ],
           "missing_live_data_fields": [
             "auction_turnover_rate_pct",
-            "auction_open_pct（9:25竞价快照）",
             "auction_volume_ratio",
             "auction_0925_locked_limit_up",
             "open_locked_limit_up（需精确涨停价校验）",
             "volume_not_shrinking",
-            "closing_auction_amount"
+            "closing_auction_amount",
+            "实际开盘涨幅（可由真实open/prev_close计算，必须有可核验开盘价）"
           ],
           "activation_requirements": [
             "接入带时间戳的9:25集合竞价数据与实际开盘数据",
