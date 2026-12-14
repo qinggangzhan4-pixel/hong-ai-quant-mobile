@@ -1060,10 +1060,11 @@ with tab5:
                 "财报日期": str(rr.get("financial_report_date","") or ""),
                 "资金日期": str(rr.get("flow_date","") or ""),
                 "状态": lv["status"],
+                "拐点转折K": rr.get("turning_point_status", "data_missing"),
             })
         st.markdown("### 八只股票正式量化结果（已叠加全球市场因子）")
         st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
-        st.caption("突破信号要求站上前20日高点上方约0.2%，且量比至少1.2；回踩参考MA5/MA10。止盈按计划入场参考价计算，未触发前不是实际订单。")
+        st.caption("突破信号要求站上前20日高点上方约0.2%，且量比至少1.2；回踩参考MA5/MA10。拐点转折K仅研究展示，指标定义或数据缺失时不生成买单。止盈按计划入场参考价计算，未触发前不是实际订单。")
         csv = watch_state.to_csv(index=False).encode("utf-8-sig")
         st.download_button("下载观察池评分CSV", csv, "mainboard_tech_watchlist_scores.csv", "text/csv")
     else:
