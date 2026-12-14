@@ -247,17 +247,26 @@
             "main_force_sweep_confirmed",
             "pullback_support_held",
             "center_breaks_prev3",
-            "volume_breaks_prev3",
-            "above_bull_bear_line"
+            "volume_breaks_prev3"
           ],
           "unresolved_definitions": [
             "扫货板/主力吸筹的量化识别条件未提供",
             "回踩护盘的支撑线及允许偏离范围未提供",
             "重心过前三的计算公式和前三的具体窗口未提供",
-            "放量过前三的比较窗口、放量阈值未提供",
-            "多空线的指标公式和参数未提供；不得擅自替换为MA5/MA10/MA20"
+            "放量过前三的比较窗口、放量阈值未提供"
           ],
-          "handling": "只有在五个数据源布尔字段全部可核验且为true时，研究筛选状态才可标记candidate；缺失为data_missing，任一条件false为not_pass。仅展示研究状态，不生成模拟订单。仅进攻型账户适用，防守型账户不启用。"
+          "handling": "四个尚待定义的条件须由可核验数据源提供布尔字段；“站上多空线”由系统按BBI(3,6,12,24)自动计算，收盘价必须严格高于BBI。任一字段缺失或BBI不足为data_missing，任一条件不满足为not_pass。仅展示研究状态，不生成模拟订单。仅进攻型账户适用，防守型账户不启用。",
+          "bbi": {
+            "periods": [
+              3,
+              6,
+              12,
+              24
+            ],
+            "formula": "(MA3 + MA6 + MA12 + MA24) / 4",
+            "condition": "close > BBI",
+            "meaning": "收盘价严格高于BBI视为站上多空线；等于或低于BBI不通过；BBI或收盘价缺失则data_missing"
+          }
         }
       }
     },
