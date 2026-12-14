@@ -173,8 +173,12 @@ streamlit run app.py
 - 放量过前三；
 - 站上多空线。
 
-原图没有给出“扫货板”的量化识别条件、回踩护盘支撑线定义、“重心过前三”的计算公式、“放量过前三”的比较窗口，以及“多空线”的指标公式。因此系统不自行把这些概念替换成MA5/MA10/MA20或任意成交量阈值，而要求数据适配器提供以下可核验布尔字段：
-`main_force_sweep_confirmed`、`pullback_support_held`、`center_breaks_prev3`、`volume_breaks_prev3`、`above_bull_bear_line`。
+原图没有给出“扫货板”的量化识别条件、回踩护盘支撑线定义、“重心过前三”的计算公式和“放量过前三”的比较窗口。这四项仍要求数据适配器提供可核验字段：
+`main_force_sweep_confirmed`、`pullback_support_held`、`center_breaks_prev3`、`volume_breaks_prev3`。
+
+用户已确认图中的“多空线”就是BBI。系统按常用BBI(3,6,12,24)参数计算：
+`BBI = (MA3 + MA6 + MA12 + MA24) / 4`。
+当日收盘价严格高于BBI时，“站上多空线”通过；收盘价低于或等于BBI时不通过；收盘价或BBI不足时标记 `data_missing`。BBI由历史日线自动计算，不再依赖外部行情源传入一个布尔值。
 
 筛选状态为 `candidate`、`not_pass`、`data_missing`、`excluded` 或 `disabled`。ST状态未核实、字段缺失或任一条件未满足时，不会标记为合格。当前仅展示研究状态，不生成模拟订单；待用户提供指标定义、数据源字段、无前视偏差回测并评估T+1、费用、滑点和跳空风险后，才考虑开放模拟执行。防守型账户不启用该策略。
 
