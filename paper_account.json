@@ -11,7 +11,7 @@
     "offensive": {
       "account_id": "offensive",
       "name": "进攻型模拟仓",
-      "style": "龙头接力、强势行业轮动、涨停回踩10日线、尾盘资金惯性隔日超短（研究待启用）；高弹性但严格止损",
+      "style": "龙头接力、强势行业轮动、涨停回踩10日线、尾盘资金惯性隔日超短（研究待启用）、首板/连板竞价筛选与尾盘潜伏首B（研究待启用）；高弹性但严格止损",
       "initialized_date": "2026-12-07",
       "initial_cash": 50000,
       "cash": 50000,
@@ -66,7 +66,8 @@
         "strategies": [
           "v2.5.0趋势/龙头接力",
           "涨停回踩10日线",
-          "尾盘资金惯性·隔日超短战法"
+          "尾盘资金惯性·隔日超短战法",
+          "首板/连板竞价筛选与尾盘潜伏首B（研究待启用）"
         ],
         "ordinary_exit": "ATR14×2止损，止损幅度限制3%-6%；止盈+8%/+15%；5个交易日复核，最多持有10个交易日；收盘触发次日退出并披露跳空风险。",
         "ma10_exit": "收盘跌破MA10，次日排队卖出；不设固定止盈；站回MA5后若放量跌破MA5则减仓；3-10个交易日复核。",
@@ -144,6 +145,83 @@
             "保留T+1、费用、滑点、涨跌停和SHA账本规则"
           ],
           "current_handling": "现有08:00和19:00灵活任务仅研究和报告数据可用性，不生成此策略订单、不补造历史成交、不用次日开盘买入冒充尾盘买入；收盘扫描不代表原策略已执行。启用前需补足能力并另行配置。"
+        },
+        "auction_breakout": {
+          "strategy_id": "auction_breakout_v1",
+          "name": "首板/连板竞价筛选与尾盘潜伏首B",
+          "added_date": "2026-12-14",
+          "status": "research_only_execution_blocked",
+          "execution_enabled": false,
+          "universe": {
+            "mainboard_only": true,
+            "exclude_st": true,
+            "exclude_chinext": true,
+            "exclude_star_market": true,
+            "exclude_bse": true
+          },
+          "first_board": {
+            "auction_turnover_rate_pct_gt": 0.1,
+            "auction_open_pct_gt": 3,
+            "previous_two_sessions_amplitude_each_lt": 18.6,
+            "volume_not_shrinking_required": true,
+            "limit_up_count_last_3_months_gt": 0,
+            "auction_0925_not_locked_limit_up": true,
+            "previous_session_not_limit_up": true
+          },
+          "one_to_two": {
+            "auction_open_pct_gt": 3,
+            "previous_session_activity_pct_gt": 8,
+            "previous_session_activity_interpretation": "原图写“前一个交易日成交大于8%”；代码暂按前一交易日换手率>8%映射，待用户确认",
+            "auction_volume_ratio_gt": 10,
+            "limit_up_count_last_3_months_gt": 1,
+            "previous_session_limit_up": true,
+            "current_open_not_locked_limit_up": true
+          },
+          "consecutive_board": {
+            "source_conditions": "原图所示条件与1进2逐项相同",
+            "status": "definition_pending",
+            "execution_enabled": false,
+            "clarification_needed": "需明确连B是否要求前一日已是2板或更高、以及连续涨停板数门槛"
+          },
+          "tail_end_first_board": {
+            "volume_ratio_between_exclusive": [
+              3,
+              10
+            ],
+            "pct_change_between_exclusive": [
+              3,
+              8
+            ],
+            "price_gt": 4,
+            "turnover_rate_between_exclusive_pct": [
+              2,
+              15
+            ],
+            "closing_auction_amount_cny_gt": 5000000,
+            "speed_gt": 0
+          },
+          "unresolved_items": [
+            "首B条件中的“未缩量”缺少比较基准和计算窗口",
+            "1进2/连B条件中的“前一交易日成交大于8%”暂按换手率解释，需确认",
+            "原图的连B与1进2条件重复，需明确连B定义",
+            "尾盘竞价金额的具体采样时段及可成交模拟价需明确"
+          ],
+          "missing_live_data_fields": [
+            "auction_turnover_rate_pct",
+            "auction_open_pct（9:25竞价快照）",
+            "auction_volume_ratio",
+            "auction_0925_locked_limit_up",
+            "open_locked_limit_up（需精确涨停价校验）",
+            "volume_not_shrinking",
+            "closing_auction_amount"
+          ],
+          "activation_requirements": [
+            "接入带时间戳的9:25集合竞价数据与实际开盘数据",
+            "补齐尾盘集合竞价金额/涨速字段",
+            "明确未缩量、成交>8%、连B的定义",
+            "完成无前视偏差回测，计入T+1、费用、滑点、涨跌停和跳空风险"
+          ],
+          "current_handling": "只在量化候选结果中展示独立研究状态；缺少任一必要字段即data_missing，不生成订单、不补造历史信号；仅进攻型账户适用，防守型账户不启用。"
         }
       }
     },
@@ -252,7 +330,7 @@
     "no_cross_account_transfers": true,
     "aggregate_monitoring": "Track combined exposure and duplicated sector/symbol concentration across both portfolios; never transfer cash or P&L between accounts."
   },
-  "notes": "纯虚拟研究账户，不关联任何真实账户。原单账户于2026-12-07收盘后初始化且无成交；2026-12-08扩展为进攻型与防守型两个独立账户，各配置虚拟本金50000元。未生成历史补单。",
+  "notes": "纯虚拟研究账户，不关联任何真实账户。原单账户于2026-12-07收盘后初始化且无成交；2026-12-08扩展为进攻型与防守型两个独立账户，各配置虚拟本金50000元。未生成历史补单。 2026-12-14新增首板/连板竞价筛选与尾盘潜伏首B，当前仅研究筛选，未启用自动交易；不改动账户现金、持仓、订单和last_processed_session。",
   "last_session_report": {
     "date": "2026-12-10",
     "market_state": "manual: broad rebound with afternoon fade",
