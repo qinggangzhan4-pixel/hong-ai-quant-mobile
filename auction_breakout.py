@@ -93,10 +93,19 @@ def auction_breakout_watch(row, config: dict | None = None) -> dict:
             f"{prefix}_missing": "；".join(evaluated["missing"]),
         }
 
+    open_row = dict(row)
+    open_gap_pct = _num(row, "open_gap_pct")
+    if open_gap_pct is None:
+        gap = _num(row, "gap")
+        open_gap_pct = gap * 100 if gap is not None else None
+    open_row["open_gap_pct"] = open_gap_pct
+
     first_cfg = cfg.get("first_board", {})
+    original_row = row
+    row = open_row
     first = result("auction_first_board", [
         ("auction_turnover_rate_pct", "今日集合竞价换手率>0.1%", lambda v: float(v) > first_cfg.get("auction_turnover_rate_min_pct", 0.1)),
-        ("auction_open_pct", "今日开盘/竞价涨幅>3%", lambda v: float(v) > first_cfg.get("open_gap_min_pct", 3.0)),
+        ("open_gap_pct", "今日实际开盘涨幅>3%", lambda v: float(v) > first_cfg.get("open_gap_min_pct", 3.0)),
         ("prev2_amplitude_max_pct", "前两个交易日振幅均<18.6%", lambda v: float(v) < first_cfg.get("prev2_amplitude_max_pct", 18.6)),
         ("volume_not_shrinking", "未缩量", lambda v: bool(v) is True),
         ("limit_up_count_3m", "近3个月涨停次数>0", lambda v: float(v) > 0),
@@ -106,7 +115,7 @@ def auction_breakout_watch(row, config: dict | None = None) -> dict:
 
     relay_cfg = cfg.get("one_to_two", {})
     one_to_two = result("auction_one_to_two", [
-        ("auction_open_pct", "今日开盘涨幅>3%", lambda v: float(v) > relay_cfg.get("open_gap_min_pct", 3.0)),
+        ("open_gap_pct", "今日实际开盘涨幅>3%", lambda v: float(v) > relay_cfg.get("open_gap_min_pct", 3.0)),
         ("prev_turnover_rate_pct", "前一交易日换手率>8%（暂按原图'成交>8%'解释）", lambda v: float(v) > relay_cfg.get("prev_day_turnover_min_pct", 8.0)),
         ("auction_volume_ratio", "集合竞价量比>10", lambda v: float(v) > relay_cfg.get("auction_volume_ratio_min", 10.0)),
         ("limit_up_count_3m", "近3个月涨停次数>1", lambda v: float(v) > relay_cfg.get("limit_up_count_3m_min", 1)),
@@ -121,6 +130,7 @@ def auction_breakout_watch(row, config: dict | None = None) -> dict:
         "auction_consecutive_missing": "连B与1进2的区分规则",
     }
 
+    row = original_row
     tail_cfg = cfg.get("tail_end_first_board", {})
     pct_change = _num(row, "pct_change_pct")
     if pct_change is None:
