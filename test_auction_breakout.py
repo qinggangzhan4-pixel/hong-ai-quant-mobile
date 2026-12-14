@@ -38,7 +38,7 @@ def test_missing_auction_fields_never_become_a_candidate():
     row = _base_row()
     for key in [
         "auction_turnover_rate_pct",
-        "auction_open_pct",
+        "open_gap_pct",
         "auction_0925_locked_limit_up",
         "volume_not_shrinking",
         "auction_volume_ratio",
