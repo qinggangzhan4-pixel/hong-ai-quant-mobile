@@ -91,6 +91,120 @@
       "trades": 0,
       "new_orders": 0,
       "result": "No pre-recorded intraday orders or positions; no retrospective trades."
+    },
+    {
+      "date": "2026-12-14",
+      "as_of_bjt": "2026-12-14 11:41",
+      "run_type": "morning_intraday_review",
+      "scan_scope": "initial seven-symbol ETF watchlist sample; not a full-market T+0 ETF universe scan",
+      "coverage": {
+        "watchlist_count": 7,
+        "verified_5min_bars": 7,
+        "verified_latest_quote": 6,
+        "latest_quote_missing": [
+          "513310"
+        ],
+        "full_t0_universe_scanned": false,
+        "iopv_premium_verified": false
+      },
+      "observations": [
+        {
+          "symbol": "513310",
+          "name": "中韩半导体ETF",
+          "last_5min_close": 3.679,
+          "observation_time_bjt": "2026-12-14 11:30",
+          "morning_vwap": 3.6982,
+          "vs_vwap_pct": -0.52,
+          "status": "below VWAP; final morning bar volume expanded; no entry"
+        },
+        {
+          "symbol": "513120",
+          "name": "港股创新药ETF",
+          "last_quote": 1.223,
+          "quote_time_bjt": "2026-12-14 11:40:34",
+          "change_pct": 0.25,
+          "amount_cny_100m": 26.13,
+          "morning_vwap": 1.2192,
+          "vs_vwap_pct": 0.31,
+          "status": "slightly above VWAP; weak momentum confirmation; watch only"
+        },
+        {
+          "symbol": "513100",
+          "name": "纳指ETF",
+          "last_quote": 2.094,
+          "quote_time_bjt": "2026-12-14 11:40:42",
+          "change_pct": 1.9,
+          "amount_cny_100m": 0.95,
+          "morning_vwap": 2.062,
+          "vs_vwap_pct": 1.55,
+          "status": "above VWAP but turnover modest and premium/IOPV unverified; watch only"
+        },
+        {
+          "symbol": "513130",
+          "name": "恒生科技ETF",
+          "last_quote": 0.446,
+          "quote_time_bjt": "2026-12-14 11:40:34",
+          "change_pct": 1.83,
+          "amount_cny_100m": 14.47,
+          "morning_vwap": 0.4396,
+          "vs_vwap_pct": 1.47,
+          "status": "above VWAP; monitor afternoon pullback and volume; no entry yet"
+        },
+        {
+          "symbol": "513350",
+          "name": "标普油气ETF",
+          "last_quote": 1.148,
+          "quote_time_bjt": "2026-12-14 11:40:54",
+          "change_pct": -2.79,
+          "amount_cny_100m": 1.22,
+          "morning_vwap": 1.1604,
+          "vs_vwap_pct": -1.07,
+          "status": "below VWAP; avoid"
+        },
+        {
+          "symbol": "159981",
+          "name": "能源化工ETF",
+          "last_quote": 1.768,
+          "quote_time_bjt": "2026-12-14 11:40:54",
+          "change_pct": -3.28,
+          "amount_cny_100m": 1.97,
+          "morning_vwap": 1.823,
+          "vs_vwap_pct": -3.02,
+          "status": "weak and below VWAP; avoid catching falling knife"
+        },
+        {
+          "symbol": "518880",
+          "name": "黄金ETF",
+          "last_quote": 7.568,
+          "quote_time_bjt": "2026-12-14 11:40:41",
+          "change_pct": 1.27,
+          "amount_cny_100m": 16.95,
+          "morning_vwap": 7.5111,
+          "vs_vwap_pct": 0.76,
+          "status": "above VWAP; watch only, await afternoon continuation"
+        }
+      ],
+      "a_share_index_snapshot": [
+        {
+          "name": "上证指数",
+          "change_pct": 0.03,
+          "quote_time_bjt": "2026-12-14 11:41"
+        },
+        {
+          "name": "深证成指",
+          "change_pct": 0.72,
+          "quote_time_bjt": "2026-12-14 11:40"
+        },
+        {
+          "name": "沪深300",
+          "change_pct": 0.25,
+          "quote_time_bjt": "2026-12-14 11:41"
+        }
+      ],
+      "trades": 0,
+      "new_orders": 0,
+      "result": "No simulated ETF trades or orders in the morning. No previous pending orders existed. The ETF review is limited to the seven-symbol watchlist; IOPV/premium and full eligible ETF universe were not verified. Do not backfill intraday trades. Afternoon candidates for further observation only: 513130, 513120, 518880; no buy authorization generated.",
+      "data_source": "Eastmoney public quote and 5-minute K-line snapshots; not a continuous live feed."
     }
   ],
   "watchlist": [
