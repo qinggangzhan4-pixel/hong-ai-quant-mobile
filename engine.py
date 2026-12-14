@@ -23,7 +23,8 @@ def _is_excluded(symbol: str, config: dict) -> bool:
 
 
 def score_universe(market_df: pd.DataFrame, config: dict, holdings: pd.DataFrame | None = None, model_path: str | None = None) -> tuple[pd.DataFrame, dict]:
-    feat = add_features(market_df)
+    bbi_periods = config.get("turning_point", {}).get("bbi_periods", (3, 6, 12, 24))
+    feat = add_features(market_df, bbi_periods=bbi_periods)
     latest_date = feat["date"].max()
     latest = feat.loc[feat["date"] == latest_date].copy()
 
