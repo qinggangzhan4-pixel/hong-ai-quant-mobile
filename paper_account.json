@@ -11,7 +11,7 @@
     "offensive": {
       "account_id": "offensive",
       "name": "进攻型模拟仓",
-      "style": "龙头接力、强势行业轮动、涨停回踩10日线、尾盘资金惯性隔日超短（研究待启用）、首板/连板竞价筛选与尾盘潜伏首B（研究待启用）；高弹性但严格止损",
+      "style": "龙头接力、强势行业轮动、涨停回踩10日线、尾盘资金惯性隔日超短（研究待启用）、首板/连板竞价筛选与尾盘潜伏首B（研究待启用）；高弹性但严格止损、拐点战法（转折K，研究待启用）",
       "initialized_date": "2026-12-07",
       "initial_cash": 50000,
       "cash": 50000,
@@ -67,7 +67,8 @@
           "v2.5.0趋势/龙头接力",
           "涨停回踩10日线",
           "尾盘资金惯性·隔日超短战法",
-          "首板/连板竞价筛选与尾盘潜伏首B（研究待启用）"
+          "首板/连板竞价筛选与尾盘潜伏首B（研究待启用）",
+          "拐点战法（转折K）（研究待启用）"
         ],
         "ordinary_exit": "ATR14×2止损，止损幅度限制3%-6%；止盈+8%/+15%；5个交易日复核，最多持有10个交易日；收盘触发次日退出并披露跳空风险。",
         "ma10_exit": "收盘跌破MA10，次日排队卖出；不设固定止盈；站回MA5后若放量跌破MA5则减仓；3-10个交易日复核。",
@@ -224,6 +225,39 @@
             "完成无前视偏差回测，计入T+1、费用、滑点、涨跌停和跳空风险"
           ],
           "current_handling": "只在量化候选结果中展示独立研究状态；缺少任一必要字段即data_missing，不生成订单、不补造历史信号；仅进攻型账户适用，防守型账户不启用。"
+        },
+        "turning_point": {
+          "strategy_id": "turning_point_reversal_k_v1",
+          "name": "拐点战法（转折K）",
+          "added_date": "2026-12-14",
+          "status": "research_only_execution_blocked",
+          "execution_enabled": false,
+          "account_scope": "offensive_only",
+          "source_steps": [
+            "找主力（扫货板）",
+            "等洗盘（回踩护盘）",
+            "找拐点（转折K）"
+          ],
+          "turning_k_confirmations": [
+            "重心过前三",
+            "放量过前三",
+            "站上多空线"
+          ],
+          "required_verified_source_fields": [
+            "main_force_sweep_confirmed",
+            "pullback_support_held",
+            "center_breaks_prev3",
+            "volume_breaks_prev3",
+            "above_bull_bear_line"
+          ],
+          "unresolved_definitions": [
+            "扫货板/主力吸筹的量化识别条件未提供",
+            "回踩护盘的支撑线及允许偏离范围未提供",
+            "重心过前三的计算公式和前三的具体窗口未提供",
+            "放量过前三的比较窗口、放量阈值未提供",
+            "多空线的指标公式和参数未提供；不得擅自替换为MA5/MA10/MA20"
+          ],
+          "handling": "只有在五个数据源布尔字段全部可核验且为true时，研究筛选状态才可标记candidate；缺失为data_missing，任一条件false为not_pass。仅展示研究状态，不生成模拟订单。仅进攻型账户适用，防守型账户不启用。"
         }
       }
     },
@@ -332,7 +366,7 @@
     "no_cross_account_transfers": true,
     "aggregate_monitoring": "Track combined exposure and duplicated sector/symbol concentration across both portfolios; never transfer cash or P&L between accounts."
   },
-  "notes": "纯虚拟研究账户，不关联任何真实账户。原单账户于2026-12-07收盘后初始化且无成交；2026-12-08扩展为进攻型与防守型两个独立账户，各配置虚拟本金50000元。未生成历史补单。 2026-12-14新增首板/连板竞价筛选与尾盘潜伏首B，当前仅研究筛选，未启用自动交易；不改动账户现金、持仓、订单和last_processed_session。",
+  "notes": "纯虚拟研究账户，不关联任何真实账户。原单账户于2026-12-07收盘后初始化且无成交；2026-12-08扩展为进攻型与防守型两个独立账户，各配置虚拟本金50000元。未生成历史补单。 2026-12-14新增首板/连板竞价筛选与尾盘潜伏首B，当前仅研究筛选，未启用自动交易；不改动账户现金、持仓、订单和last_processed_session。 2026-12-14新增拐点战法（转折K）独立研究筛选，仅进攻型账户；关键指标口径待补充，当前不生成模拟订单，不改动现金、持仓、订单和处理日期。",
   "last_session_report": {
     "date": "2026-12-10",
     "market_state": "manual: broad rebound with afternoon fade",
