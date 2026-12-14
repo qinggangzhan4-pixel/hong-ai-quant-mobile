@@ -17,8 +17,7 @@ def _num(row, key, fallback=None):
         return None
 
 
-def _bool(row, key):
-    value = row.get(key, None)
+def _as_bool(value):
     if value is None or pd.isna(value):
         return None
     if isinstance(value, str):
@@ -29,6 +28,10 @@ def _bool(row, key):
             return False
         return None
     return bool(value)
+
+
+def _bool(row, key):
+    return _as_bool(row.get(key, None))
 
 
 def _mainboard(symbol):
@@ -107,10 +110,10 @@ def auction_breakout_watch(row, config: dict | None = None) -> dict:
         ("auction_turnover_rate_pct", "今日集合竞价换手率>0.1%", lambda v: float(v) > first_cfg.get("auction_turnover_rate_min_pct", 0.1)),
         ("open_gap_pct", "今日实际开盘涨幅>3%", lambda v: float(v) > first_cfg.get("open_gap_min_pct", 3.0)),
         ("prev2_amplitude_max_pct", "前两个交易日振幅均<18.6%", lambda v: float(v) < first_cfg.get("prev2_amplitude_max_pct", 18.6)),
-        ("volume_not_shrinking", "未缩量", lambda v: bool(v) is True),
+        ("volume_not_shrinking", "未缩量", lambda v: _as_bool(v) is True),
         ("limit_up_count_3m", "近3个月涨停次数>0", lambda v: float(v) > 0),
-        ("auction_0925_locked_limit_up", "9:25未封涨停", lambda v: not bool(v)),
-        ("prev_is_limit_up", "昨日未涨停", lambda v: not bool(v)),
+        ("auction_0925_locked_limit_up", "9:25未封涨停", lambda v: _as_bool(v) is False),
+        ("prev_is_limit_up", "昨日未涨停", lambda v: _as_bool(v) is False),
     ])
 
     relay_cfg = cfg.get("one_to_two", {})
@@ -119,8 +122,8 @@ def auction_breakout_watch(row, config: dict | None = None) -> dict:
         ("prev_turnover_rate_pct", "前一交易日换手率>8%（暂按原图'成交>8%'解释）", lambda v: float(v) > relay_cfg.get("prev_day_turnover_min_pct", 8.0)),
         ("auction_volume_ratio", "集合竞价量比>10", lambda v: float(v) > relay_cfg.get("auction_volume_ratio_min", 10.0)),
         ("limit_up_count_3m", "近3个月涨停次数>1", lambda v: float(v) > relay_cfg.get("limit_up_count_3m_min", 1)),
-        ("prev_is_limit_up", "前一交易日涨停", lambda v: bool(v) is True),
-        ("open_locked_limit_up", "今日开盘未封涨停", lambda v: not bool(v)),
+        ("prev_is_limit_up", "前一交易日涨停", lambda v: _as_bool(v) is True),
+        ("open_locked_limit_up", "今日开盘未封涨停", lambda v: _as_bool(v) is False),
     ])
 
     # 原图对“连B”列出的条件与“1进2”逐项相同；不擅自添加连板数门槛。
