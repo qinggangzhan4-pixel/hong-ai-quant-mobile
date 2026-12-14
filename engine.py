@@ -5,6 +5,7 @@ from .features import add_features
 from .scoring import score_row
 from .relay import relay_watch
 from .auction_breakout import auction_breakout_watch
+from .turning_point import turning_point_watch
 from .risk import plan_position, portfolio_risk
 from .ml_model import load_model, predict_probability
 
@@ -65,6 +66,11 @@ def score_universe(market_df: pd.DataFrame, config: dict, holdings: pd.DataFrame
     auction_frame = pd.DataFrame(auction_results.tolist())
     latest = pd.concat([latest.reset_index(drop=True), auction_frame.reset_index(drop=True)], axis=1)
 
+    # 拐点战法（转折K）独立研究筛选；未明确的指标口径由数据源提供，缺失不推断。
+    turning_results = latest.apply(lambda r: turning_point_watch(r, config), axis=1)
+    turning_frame = pd.DataFrame(turning_results.tolist())
+    latest = pd.concat([latest.reset_index(drop=True), turning_frame.reset_index(drop=True)], axis=1)
+
     plans = []
     for _, row in latest.iterrows():
         plan = plan_position(row, config, holdings)
@@ -93,6 +99,7 @@ def score_universe(market_df: pd.DataFrame, config: dict, holdings: pd.DataFrame
         "auction_one_to_two_status", "auction_one_to_two_reasons", "auction_one_to_two_missing",
         "auction_consecutive_status", "auction_consecutive_reasons", "auction_consecutive_missing",
         "auction_tail_first_status", "auction_tail_first_reasons", "auction_tail_first_missing",
+        "turning_point_status", "turning_point_reasons", "turning_point_missing",
         "entry_price", "stop_price", "stop_pct", "suggested_shares", "suggested_value", "action",
         "ma5", "ma10", "ma20", "prior_high20", "breakout20", "gap",
         "market_breadth_ma20", "industry_ret_1", "industry_ret_5", "industry_ret_10", "industry_breadth_ma20",
