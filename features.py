@@ -30,8 +30,9 @@ def validate_market_data(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
     out["date"] = pd.to_datetime(out["date"])
     out["symbol"] = out["symbol"].astype(str).str.zfill(6)
-    for c in ["open", "high", "low", "close", "volume"]:
-        out[c] = pd.to_numeric(out[c], errors="coerce")
+    for c in ["open", "high", "low", "close", "volume", "amplitude", "turnover_rate", "pct_change"]:
+        if c in out:
+            out[c] = pd.to_numeric(out[c], errors="coerce")
     out = out.dropna(subset=REQUIRED_COLUMNS).sort_values(["symbol", "date"]).reset_index(drop=True)
     return out
 
@@ -86,11 +87,36 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
             g["roe"] = np.nan
         if "net_profit_yoy" not in g.columns:
             g["net_profit_yoy"] = np.nan
+        if "amplitude" not in g.columns:
+            g["amplitude"] = np.nan
+        if "turnover_rate" not in g.columns:
+            g["turnover_rate"] = np.nan
         if "is_st" not in g.columns:
-            g["is_st"] = False
+            g["is_st"] = np.nan
+        g["is_st_verified"] = g["is_st"].notna()
+        g["is_st"] = g["is_st"].fillna(False).astype(bool)
         if "is_limit_up" not in g.columns:
             # 默认按主板约10%涨停近似，仅用于分类，不替代交易所精确涨停价
             g["is_limit_up"] = g["ret_1"] >= 0.095
+        else:
+            inferred_limit = g["ret_1"] >= 0.095
+            g["is_limit_up"] = g["is_limit_up"].where(g["is_limit_up"].notna(), inferred_limit)
+        g["is_limit_up"] = g["is_limit_up"].fillna(False).astype(bool)
+
+        # 首板/连板策略只使用信号日之前已完成的交易日计算历史条件，避免前视偏差。
+        g["prev2_amplitude_max_pct"] = g["amplitude"].shift(1).rolling(2, min_periods=2).max()
+        g["limit_up_count_3m"] = g["is_limit_up"].shift(1).rolling(60, min_periods=60).sum()
+        g["prev_is_limit_up"] = g["is_limit_up"].shift(1)
+        g["prev_turnover_rate_pct"] = g["turnover_rate"].shift(1)
+
+        # 以下字段必须来自带时间戳的竞价/尾盘行情源；缺失时策略返回 data_missing，不推测。
+        for c in [
+            "auction_turnover_rate_pct", "auction_open_pct", "auction_volume_ratio",
+            "auction_0925_locked_limit_up", "open_locked_limit_up",
+            "volume_not_shrinking", "closing_auction_amount",
+        ]:
+            if c not in g.columns:
+                g[c] = np.nan
         chunks.append(g)
 
     feat = pd.concat(chunks, ignore_index=True)
