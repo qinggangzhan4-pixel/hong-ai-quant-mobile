@@ -92,12 +92,13 @@ turning_point:
   strategy_id: turning_point_reversal_k_v1
   name: 拐点战法（转折K）
   account_scope: offensive_only
+  bbi_periods: [3, 6, 12, 24]
+  bbi_condition: close_above_bbi
   required_source_flags:
     main_force_sweep_confirmed: 主力扫货板信号已确认；具体识别口径待原策略提供
     pullback_support_held: 洗盘回踩关键支撑守住；支撑线定义待原策略提供
     center_breaks_prev3: 重心过前三；原图未定义计算方式，必须由数据源提供布尔确认
     volume_breaks_prev3: 放量过前三；原图未定义比较窗口，必须由数据源提供布尔确认
-    above_bull_bear_line: 站上多空线；多空线指标定义待确认，不擅自替换为MA5/MA10/MA20
   status_when_missing: data_missing
   status_when_all_pass: candidate
   order_generation: disabled_until_definitions_and_backtest
