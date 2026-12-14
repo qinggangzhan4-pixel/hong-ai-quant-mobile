@@ -2,7 +2,7 @@ name: Python syntax check
 
 on:
   push:
-    branches: [main]
+    branches: [main, paper-trading-v251]
   workflow_dispatch:
 
 jobs:
@@ -13,5 +13,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest
       - name: Compile Python sources
         run: python -m compileall -q .
+      - name: Run unit tests
+        run: pytest -q
