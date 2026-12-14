@@ -9,7 +9,7 @@ def _base_row():
         "is_st": False,
         "is_st_verified": True,
         "auction_turnover_rate_pct": 0.2,
-        "auction_open_pct": 4.0,
+        "open_gap_pct": 4.0,
         "prev2_amplitude_max_pct": 15.0,
         "volume_not_shrinking": True,
         "limit_up_count_3m": 2,
