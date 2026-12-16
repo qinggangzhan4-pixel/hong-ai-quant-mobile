@@ -1,0 +1,11 @@
+{
+  "request_id": "2026-12-16-initial-live-check",
+  "session": "2026-12-16",
+  "source": "BaoStock",
+  "started_at": "2026-12-16T17:09:15.559878+08:00",
+  "status": "blocked",
+  "full_trade_ready": false,
+  "session_verified": false,
+  "error": "Current session index bar not available",
+  "finished_at": "2026-12-16T17:09:19.089580+08:00"
+}
