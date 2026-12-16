@@ -18,7 +18,23 @@
       "positions": [],
       "pending_orders": [],
       "trades": [],
-      "watchlist": [],
+      "watchlist": [
+        {
+          "symbol": "002248",
+          "name": "华东数控",
+          "strategy": "ma10",
+          "signal_session": "2026-12-16",
+          "target_session": "2026-12-17",
+          "status": "watch_only",
+          "max_cash_cny": 3000,
+          "reference_open_range": [
+            9.57,
+            9.71
+          ],
+          "expires_bjt": "2026-12-17T09:15:00+08:00",
+          "note": "技术初筛通过，完整覆盖及风险核验未通过。仅供盘前复核，非订单，不可据此撮合。"
+        }
+      ],
       "last_processed_session": "2026-12-16",
       "equity_history": [
         {
