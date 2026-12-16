@@ -144,13 +144,25 @@ def process(book,r,scan,request,now):
             e['all_checks_passed'] is True,'unverified entry')
         s=e['symbol']
         require(re.fullmatch(r'(600|601|603|605|000|001|002|003)\d{3}',s),'symbol')
-        t=next(x for x in scan['ma10_candidates' if off else 'defensive_precheck_candidates'] if x['symbol']==s)
-        require(t['ma10_technical_pass' if off else 'defensive_trend_precheck'] is True and t['industry']
-                and positive(t['atr14']) and positive(t['close']),'signal')
+        strategy=e.get('strategy','ma10' if off else 'defensive')
+        require(strategy in (('ma10','trend','relay') if off else ('defensive',)),'strategy')
+        if strategy in ('trend','relay'):
+            t=next(x for x in scan['trend_candidates'] if x['symbol']==s)
+            require(not scan.get('score_error') and scan.get('scored_count',0)>0 and
+                    source(e['sources'].get('quality')) and source(e['sources'].get('flow')),'factor evidence')
+            if strategy=='relay':
+                require(t['signal']=='RELAY_CANDIDATE' and t['relay_score']>=70 and
+                        source(e['sources'].get('auction')) and e.get('limit_verified') is True,'relay')
+            else:
+                require(t['signal']=='BUY_CANDIDATE' and t['rule_score']>=75,'trend')
+        else:
+            t=next(x for x in scan['ma10_candidates' if off else 'defensive_precheck_candidates'] if x['symbol']==s)
+            require(t['ma10_technical_pass' if off else 'defensive_trend_precheck'] is True,'technical signal')
+        require(t['industry'] and positive(t['atr14']) and positive(t['close']),'signal')
         require(positive(e['lo']) and positive(e['hi']) and e['lo']<=e['hi'],'range')
         eq=totals[key]
         stop=min(.06,max(.03 if off else .04,2*t['atr14']/t['close']))
-        o=dict(symbol=s,signal=day,created=now,side='buy',strategy='ma10' if off else 'defensive',
+        o=dict(symbol=s,signal=day,created=now,side='buy',strategy=strategy,
             industry=t['industry'],lo=e['lo'],hi=e['hi'],market=r['market'],stop=stop,
             budget=round(eq*a['rules']['risk_per_trade_pct'],2),sources=e['sources'],scan_id=r['scan_id'],**{'for':nxt})
         px=slip(e['hi'],True)
