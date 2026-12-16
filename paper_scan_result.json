@@ -1,11 +1,15 @@
 {
-  "request_id": "2026-12-16-initial-live-check",
+  "request_id": "2026-12-16-close-scan-retry",
   "session": "2026-12-16",
   "source": "BaoStock",
-  "started_at": "2026-12-16T17:09:15.559878+08:00",
+  "started_at": "2026-12-16T17:58:29.407239+08:00",
   "status": "blocked",
   "full_trade_ready": false,
-  "session_verified": false,
-  "error": "Current session index bar not available",
-  "finished_at": "2026-12-16T17:09:19.089580+08:00"
+  "session_verified": true,
+  "industry_bulk_count": 5223,
+  "mainboard_list_count": 3193,
+  "source_universe_count": 7466,
+  "universe_source": "BaoStock dated list",
+  "error": "Scan exceeded 30 minute deadline",
+  "finished_at": "2026-12-16T18:28:29.408445+08:00"
 }
