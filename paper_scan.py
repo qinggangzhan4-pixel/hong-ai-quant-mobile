@@ -62,6 +62,56 @@ def technical(df):
         "prior3_limit_proxy_above_ma5":bool(prior_limit),
         "prior5_max_volume":float(v.iloc[-6:-1].max())}
 
+def recent_ipo(bs,fetch,code,day,first):
+    info=fetch(lambda:bs.query_stock_basic(code=code))
+    if len(info)!=1 or info.iloc[0].code!=code: return False
+    ipo=info.iloc[0].ipoDate
+    if not ipo or ipo!=first or ipo>day: return False
+    cal=fetch(lambda:bs.query_trade_dates(start_date=ipo,end_date=day))
+    expected=pd.date_range(ipo,day).strftime('%Y-%m-%d').tolist()
+    return (list(cal.calendar_date)==expected and cal.is_trading_day.isin(['0','1']).all()
+            and 0<int((cal.is_trading_day=='1').sum())<80)
+
+def score_frames(frames,complete,report):
+    import types,yaml
+    pkg=types.ModuleType('paper_quant')
+    pkg.__path__=[str(ROOT)]
+    sys.modules['paper_quant']=pkg
+    from paper_quant.engine import score_universe
+    cfg=yaml.safe_load((ROOT/'config.yaml').read_text(encoding='utf8'))
+    scores,_=score_universe(pd.concat(frames,ignore_index=True),cfg)
+    by_symbol={t['symbol']:t for t in complete}
+    candidates=[]
+    for row in scores.itertuples(index=False):
+        if row.signal not in ('BUY_CANDIDATE','RELAY_CANDIDATE'): continue
+        t=dict(by_symbol[row.symbol],signal=row.signal,rule_score=float(row.combined_score),
+               relay_score=float(row.relay_score))
+        if np.isfinite(t['rule_score']) and np.isfinite(t['relay_score']):
+            candidates.append(t)
+    report.update(scored_count=len(scores),trend_candidates=candidates[:40],
+                  trend_candidate_count=len(candidates),score_scope='v2.5 rules only; financial, auction and risk evidence still required')
+
+def daily_batch(bs,fetch,start,day,report):
+    if not hasattr(bs,'query_daily_history_k_AStock'): return {}
+    cal=fetch(lambda:bs.query_trade_dates(start_date=start,end_date=day))
+    if list(cal.calendar_date)!=pd.date_range(start,day).strftime('%Y-%m-%d').tolist():
+        raise ValueError('calendar gap')
+    days=cal.loc[cal.is_trading_day=='1','calendar_date'].tolist()[-100:]
+    if len(days)!=100 or days[-1]!=day: raise ValueError('incomplete calendar')
+    parts=[]
+    t=time.monotonic()
+    for d in reversed(days):
+        frame=fetch(lambda:bs.query_daily_history_k_AStock(date=d))
+        frame=frame.loc[frame.code.str.match(MAIN)]
+        if len(frame)<2000 or frame.code.duplicated().any() or not frame.date.eq(d).all() or not frame.adjustflag.eq('3').all():
+            raise ValueError('invalid daily batch '+d)
+        parts.append(frame[FIELDS.split(',')])
+        if time.monotonic()-t>max(25,len(parts)*9):
+            raise ValueError('daily batch too slow')
+    report['batch_sessions']=len(parts)
+    full=pd.concat(parts[::-1],ignore_index=True)
+    return {code:g.copy() for code,g in full.groupby('code') if len(g)==100 and g.tradestatus.eq('1').all()}
+
 def scan(day, report):
     import baostock as bs
     login = bs.login()
@@ -108,7 +158,14 @@ def scan(day, report):
         report.update(mainboard_list_count=len(pool),source_universe_count=len(universe),universe_source="BaoStock dated list")
         start=(date.fromisoformat(day)-timedelta(days=200)).isoformat()
         missing=[]; excluded=[]; complete=[]; eligible=0; unknown=0
+        frames=[]; young=[]
         started=time.monotonic()
+        try:
+            batch=daily_batch(bs,fetch,start,day,report)
+        except Exception as exc:
+            report['batch_fallback']=str(exc)[:150]
+            batch={}
+        report['batch_symbols']=len(batch)
         for r in pool.itertuples(index=False):
             code=r.code; name=r.code_name
             if r.tradeStatus=="0" or "ST" in name.upper() or "退" in name:
@@ -118,7 +175,9 @@ def scan(day, report):
             if time.monotonic()-started>1500:
                 unknown+=1; missing.append([code,"scan time budget"]); continue
             try:
-                df=fetch(lambda:bs.query_history_k_data_plus(code,FIELDS,start_date=start,end_date=day,frequency="d",adjustflag="3"))
+                df=batch.pop(code,None)
+                if df is None:
+                    df=fetch(lambda:bs.query_history_k_data_plus(code,FIELDS,start_date=start,end_date=day,frequency="d",adjustflag="3"))
                 if df.empty or not df.code.eq(code).all() or not df.date.is_monotonic_increasing or df.iloc[-1].date!=day or df.date.duplicated().any():
                     raise ValueError("missing/duplicate/stale history")
                 last=df.iloc[-1]
@@ -126,9 +185,11 @@ def scan(day, report):
                     excluded.append(code); continue
                 if last.isST!="0" or last.tradestatus!="1":
                     raise ValueError("unverified ST/trading status")
-                eligible+=1
                 df[NUM]=df[NUM].apply(pd.to_numeric,errors="coerce")
                 df=df[df.tradestatus=="1"].copy()
+                if len(df)<80 and hasattr(bs,'query_stock_basic') and recent_ipo(bs,fetch,code,day,df.iloc[0].date):
+                    excluded.append(code); young.append(code); continue
+                eligible+=1
                 required=["open","high","low","close","preclose","volume","amount","turn","pctChg"]
                 if len(df)<80 or not np.isfinite(df[required].to_numpy(dtype=float)).all() or (df.high<df[["open","close","low"]].max(axis=1)).any() or (df.low>df[["open","close"]].min(axis=1)).any() or (df[["volume","amount","turn"]]<0).any().any() or df[required].isna().any().any() or (df[["open","high","low","close","preclose"]]<=0).any().any():
                     missing.append([code,"insufficient/invalid history"]); continue
@@ -143,6 +204,12 @@ def scan(day, report):
                 t.update(symbol=code.split(".")[1],name=name,industry=industries[code],
                          status="technical_research_only",risk_announcements_verified=False,
                          financial_quality_verified=False)
+                if (ROOT/'config.yaml').exists():
+                    f=df.tail(100).rename(columns={'turn':'turnover_rate','peTTM':'pe_ttm','pbMRQ':'pb'}).copy()
+                    f['symbol']=t['symbol']; f['industry']=industries[code]; f['name']=name
+                    f['is_st']=f.isST.eq('1')
+                    f['is_limit_up']=False  # no verified exchange limit flag; engine checks 9.5% proxy separately
+                    frames.append(f)
                 complete.append(t)
             except SessionExpired:
                 raise
@@ -151,7 +218,8 @@ def scan(day, report):
         denom=len(pool)-len(excluded)
         # The denominator includes unknowns so missing data cannot inflate coverage.
         report.update(status="technical_scan_complete" if len(complete)==denom and denom>0 else "partial_scan",
-            excluded_count=len(excluded),eligible_or_unresolved_count=denom,confirmed_eligible_count=eligible,
+            excluded_count=len(excluded),verified_under_80_sessions=young,
+            eligible_or_unresolved_count=denom,confirmed_eligible_count=eligible,
             technical_complete_count=len(complete),coverage_pct=round(100*len(complete)/denom,4) if denom else None,
             missing_count=len(missing),missing_examples=missing[:30],unknown_count=unknown,
             missing_by_reason=pd.Series([x[1] for x in missing],dtype=str).value_counts().head(20).to_dict(),
@@ -160,6 +228,11 @@ def scan(day, report):
             defensive_precheck_candidates=sorted([x for x in complete if x["defensive_trend_precheck"]],key=lambda x:x["volatility10"])[:40],
             full_trade_ready=False,
             trade_gate="Technical scan only. Verify full risk/financial fields, special price regimes, corporate actions and actual engine score before orders.")
+        if frames:
+            try:
+                score_frames(frames,complete,report)
+            except Exception as exc:
+                report['score_error']=str(exc)[:300]
     finally:
         if not isinstance(sys.exc_info()[1],ScanTimeout):
             bs.logout()
