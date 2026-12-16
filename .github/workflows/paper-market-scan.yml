@@ -26,10 +26,22 @@ jobs:
         run: |
           python test_scan.py
           python test_score.py
+          python test_batch.py
+      - uses: actions/cache/restore@v4
+        with:
+          path: .paper-bars-v1
+          key: paper-bars-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: paper-bars-v1-
       - name: Scan dated universe (read only)
         id: scan_result
         continue-on-error: true
         run: python paper_scan.py
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('.paper-bars-v1/*.csv.gz') != ''
+        continue-on-error: true
+        with:
+          path: .paper-bars-v1
+          key: paper-bars-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Publish scan result only
         run: |
           git config user.name "github-actions[bot]"
