@@ -21,7 +21,11 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install data dependencies
-        run: pip install baostock==0.9.4 pandas numpy
+        run: pip install baostock==0.9.4 pandas numpy scikit-learn pyyaml requests cloudpickle
+      - name: Verify offline data handling and scoring
+        run: |
+          python test_scan.py
+          python test_score.py
       - name: Scan dated universe (read only)
         id: scan_result
         continue-on-error: true
