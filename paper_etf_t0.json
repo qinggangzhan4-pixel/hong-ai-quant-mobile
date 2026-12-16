@@ -205,6 +205,42 @@
       "new_orders": 0,
       "result": "No simulated ETF trades or orders in the morning. No previous pending orders existed. The ETF review is limited to the seven-symbol watchlist; IOPV/premium and full eligible ETF universe were not verified. Do not backfill intraday trades. Afternoon candidates for further observation only: 513130, 513120, 518880; no buy authorization generated.",
       "data_source": "Eastmoney public quote and 5-minute K-line snapshots; not a continuous live feed."
+    },
+    {
+      "date": "2026-12-11",
+      "run_type": "retrospective_no_trade_accounting_reconciliation",
+      "trades": 0,
+      "new_orders": 0,
+      "scan_scope": "not completed",
+      "result": "No pre-recorded orders or positions; no retrospective signals or trades.",
+      "session_evidence": "https://cn.investing.com/indices/csi300-historical-data"
+    },
+    {
+      "date": "2026-12-14",
+      "run_type": "retrospective_no_trade_accounting_reconciliation",
+      "trades": 0,
+      "new_orders": 0,
+      "scan_scope": "not completed",
+      "result": "No pre-recorded orders or positions; no retrospective signals or trades.",
+      "session_evidence": "https://cn.investing.com/indices/csi300-historical-data"
+    },
+    {
+      "date": "2026-12-15",
+      "run_type": "retrospective_no_trade_accounting_reconciliation",
+      "trades": 0,
+      "new_orders": 0,
+      "scan_scope": "not completed",
+      "result": "No pre-recorded orders or positions; no retrospective signals or trades.",
+      "session_evidence": "https://cn.investing.com/indices/csi300-historical-data"
+    },
+    {
+      "date": "2026-12-16",
+      "run_type": "retrospective_no_trade_accounting_reconciliation",
+      "trades": 0,
+      "new_orders": 0,
+      "scan_scope": "not completed",
+      "result": "No pre-recorded orders or positions; no retrospective signals or trades.",
+      "session_evidence": "https://cn.investing.com/indices/csi300-historical-data"
     }
   ],
   "watchlist": [
@@ -339,8 +375,52 @@
       "market_value": 0,
       "equity": 10000,
       "return_pct": 0
+    },
+    {
+      "date": "2026-12-11",
+      "cash": 10000,
+      "market_value": 0,
+      "equity": 10000,
+      "return_pct": 0,
+      "note": "Retrospective accounting reconciliation only; no pre-recorded orders or holdings, no historical signals or trades; scan not completed."
+    },
+    {
+      "date": "2026-12-14",
+      "cash": 10000,
+      "market_value": 0,
+      "equity": 10000,
+      "return_pct": 0,
+      "note": "Retrospective accounting reconciliation only; no pre-recorded orders or holdings, no historical signals or trades; scan not completed."
+    },
+    {
+      "date": "2026-12-15",
+      "cash": 10000,
+      "market_value": 0,
+      "equity": 10000,
+      "return_pct": 0,
+      "note": "Retrospective accounting reconciliation only; no pre-recorded orders or holdings, no historical signals or trades; scan not completed."
+    },
+    {
+      "date": "2026-12-16",
+      "cash": 10000,
+      "market_value": 0,
+      "equity": 10000,
+      "return_pct": 0,
+      "note": "Retrospective accounting reconciliation only; no pre-recorded orders or holdings, no historical signals or trades; scan not completed."
     }
   ],
-  "last_processed_session": "2026-12-10",
-  "notes": "独立于进攻型与防守型A股模拟账户。初始虚拟本金10000元，不与其他账户划转资金。只允许经核实具备T+0资格的ETF进行模拟日内回转；本文件创建不代表已买入或已生成订单。 2026-12-09建立ETF T+0独立账本，初始观察未产生交易或待执行订单。"
+  "last_processed_session": "2026-12-16",
+  "notes": "独立于进攻型与防守型A股模拟账户。初始虚拟本金10000元，不与其他账户划转资金。只允许经核实具备T+0资格的ETF进行模拟日内回转；本文件创建不代表已买入或已生成订单。 2026-12-09建立ETF T+0独立账本，初始观察未产生交易或待执行订单。",
+  "accounting_reconciliation": {
+    "sessions": [
+      "2026-12-11",
+      "2026-12-14",
+      "2026-12-15",
+      "2026-12-16"
+    ],
+    "performed_on": "2026-12-16",
+    "source": "https://cn.investing.com/indices/csi300-historical-data",
+    "scope": "cash-only accounting; not a completed ETF scan",
+    "prior_sha": "31b16b176df274a5718937740ae57a4522d376d0"
+  }
 }
