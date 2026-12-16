@@ -99,15 +99,35 @@ def daily_batch(bs,fetch,start,day,report):
     days=cal.loc[cal.is_trading_day=='1','calendar_date'].tolist()[-100:]
     if len(days)!=100 or days[-1]!=day: raise ValueError('incomplete calendar')
     parts=[]
-    t=time.monotonic()
+    cache=ROOT/'.paper-bars-v1'
+    cache.mkdir(exist_ok=True)
+    started=time.monotonic()
+    report['cached_sessions']=0
+    report['fetched_sessions']=0
+    def check(frame,d):
+        return (len(frame)>=2000 and not frame.code.duplicated().any() and frame.date.eq(d).all()
+                and frame.adjustflag.eq('3').all() and frame.code.str.match(MAIN).all()
+                and set(FIELDS.split(',')).issubset(frame.columns))
     for d in reversed(days):
-        frame=fetch(lambda:bs.query_daily_history_k_AStock(date=d))
-        frame=frame.loc[frame.code.str.match(MAIN)]
-        if len(frame)<2000 or frame.code.duplicated().any() or not frame.date.eq(d).all() or not frame.adjustflag.eq('3').all():
-            raise ValueError('invalid daily batch '+d)
+        path=cache/(d+'.csv.gz')
+        frame=None
+        if d!=day and path.is_file():
+            try:
+                candidate=pd.read_csv(path,dtype=str,keep_default_na=False)
+                if check(candidate,d):
+                    frame=candidate
+                    report['cached_sessions']+=1
+            except Exception:
+                pass
+        if frame is None:
+            if time.monotonic()-started>1100:
+                raise ValueError('daily batch checkpointed; resume from cache')
+            frame=fetch(lambda:bs.query_daily_history_k_AStock(date=d))
+            frame=frame.loc[frame.code.str.match(MAIN)]
+            if not check(frame,d): raise ValueError('invalid daily batch '+d)
+            frame.to_csv(path,index=False,compression='gzip')
+            report['fetched_sessions']+=1
         parts.append(frame[FIELDS.split(',')])
-        if time.monotonic()-t>max(25,len(parts)*9):
-            raise ValueError('daily batch too slow')
     report['batch_sessions']=len(parts)
     full=pd.concat(parts[::-1],ignore_index=True)
     return {code:g.copy() for code,g in full.groupby('code') if len(g)==100 and g.tradestatus.eq('1').all()}
