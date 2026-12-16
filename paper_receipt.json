@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-16-verify-only",
+  "session": "2026-12-16",
+  "time": "2026-12-16T18:04:41.616475+08:00",
+  "base": "123f7874ad53f6005e457dccc494814d734c498c",
+  "changed": false,
+  "pending": {
+    "offensive": 0,
+    "defensive": 0
+  }
+}
