@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import signal
 import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -16,14 +17,24 @@ MAIN = re.compile(r"^(sh\.(600|601|603|605)|sz\.(000|001|002|003))\d{3}$")
 FIELDS = "date,code,open,high,low,close,preclose,volume,amount,turn,tradestatus,pctChg,peTTM,pbMRQ,isST"
 NUM = ["open","high","low","close","preclose","volume","amount","turn","pctChg","peTTM","pbMRQ"]
 
+class SessionExpired(RuntimeError): pass
+
 def rows(rs):
+    if rs.error_code in {"10001001","10002007"}:
+        raise SessionExpired(f"BaoStock {rs.error_code}: reconnect required")
     if rs.error_code != "0":
         raise RuntimeError(f"BaoStock {rs.error_code}: {rs.error_msg}")
     result = []
     while rs.next():
         result.append(rs.get_row_data())
+    if rs.error_code in {"10001001","10002007"}:
+        raise SessionExpired(f"BaoStock {rs.error_code}: pagination interrupted")
     if rs.error_code != "0":
         raise RuntimeError(f"BaoStock {rs.error_code}: {rs.error_msg}")
+    # BaoStock 0.9.4 can return False on receive failure without setting error_code.
+    # After a successful empty page, rs.data is empty, even for exact multiples.
+    if len(rs.data)==2000 and rs.cur_row_num==2000:
+        raise SessionExpired("Unconfirmed BaoStock page boundary")
     return pd.DataFrame(result, columns=rs.fields)
 
 def technical(df):
@@ -65,7 +76,7 @@ def scan(day, report):
             return
         # An index bar with the exact requested date guards against stale provider data.
         idx = rows(bs.query_history_k_data_plus("sh.000001","date,code,close",start_date=day,end_date=day,frequency="d",adjustflag="3"))
-        if len(idx)!=1 or idx.iloc[0]["date"]!=day or float(idx.iloc[0]["close"])<=0:
+        if len(idx)!=1 or idx.iloc[0]["code"]!="sh.000001" or not np.isfinite(float(idx.iloc[0]["close"])) or idx.iloc[0]["date"]!=day or float(idx.iloc[0]["close"])<=0:
             raise RuntimeError("Current session index bar not available")
         report["session_verified"]=True
         universe=rows(bs.query_all_stock(day=day))
@@ -74,8 +85,26 @@ def scan(day, report):
         pool=universe[universe.code.str.match(MAIN)].copy()
         if len(pool)<2000:
             raise RuntimeError("Unexpectedly small main-board universe")
-        industries=rows(bs.query_stock_industry(date=day))
-        industries=industries.drop_duplicates("code").set_index("code")["industry"].to_dict()
+        def reconnect():
+            report["reconnects"]=report.get("reconnects",0)+1
+            if report["reconnects"]>12 or bs.login().error_code!="0":
+                raise RuntimeError("BaoStock reconnection failed or budget exhausted")
+        def fetch(query):
+            try:
+                return rows(query())
+            except SessionExpired:
+                reconnect()
+                return rows(query())
+        def industry_map(frame):
+            valid=frame.drop_duplicates("code",keep=False).dropna(subset=["industry"])
+            return {r.code:r.industry.strip() for r in valid.itertuples() if r.industry.strip()}
+        try:
+            industries=industry_map(rows(bs.query_stock_industry(date=day)))
+        except Exception as e:
+            report["industry_bulk_error"]=str(e)[:180]
+            industries={}
+            reconnect()
+        report["industry_bulk_count"]=len(industries)
         report.update(mainboard_list_count=len(pool),source_universe_count=len(universe),universe_source="BaoStock dated list")
         start=(date.fromisoformat(day)-timedelta(days=200)).isoformat()
         missing=[]; excluded=[]; complete=[]; eligible=0; unknown=0
@@ -89,8 +118,8 @@ def scan(day, report):
             if time.monotonic()-started>1500:
                 unknown+=1; missing.append([code,"scan time budget"]); continue
             try:
-                df=rows(bs.query_history_k_data_plus(code,FIELDS,start_date=start,end_date=day,frequency="d",adjustflag="3"))
-                if df.empty or df.iloc[-1].date!=day or df.date.duplicated().any():
+                df=fetch(lambda:bs.query_history_k_data_plus(code,FIELDS,start_date=start,end_date=day,frequency="d",adjustflag="3"))
+                if df.empty or not df.code.eq(code).all() or not df.date.is_monotonic_increasing or df.iloc[-1].date!=day or df.date.duplicated().any():
                     raise ValueError("missing/duplicate/stale history")
                 last=df.iloc[-1]
                 if last.isST=="1" or last.tradestatus=="0":
@@ -101,8 +130,12 @@ def scan(day, report):
                 df[NUM]=df[NUM].apply(pd.to_numeric,errors="coerce")
                 df=df[df.tradestatus=="1"].copy()
                 required=["open","high","low","close","preclose","volume","amount","turn","pctChg"]
-                if len(df)<80 or df[required].isna().any().any() or (df[["open","high","low","close","preclose"]]<=0).any().any():
+                if len(df)<80 or not np.isfinite(df[required].to_numpy(dtype=float)).all() or (df.high<df[["open","close","low"]].max(axis=1)).any() or (df.low>df[["open","close"]].min(axis=1)).any() or (df[["volume","amount","turn"]]<0).any().any() or df[required].isna().any().any() or (df[["open","high","low","close","preclose"]]<=0).any().any():
                     missing.append([code,"insufficient/invalid history"]); continue
+                if not industries.get(code):
+                    individual=industry_map(fetch(lambda:bs.query_stock_industry(code=code,date=day)))
+                    if code in individual:
+                        industries[code]=individual[code]
                 if not industries.get(code):
                     missing.append([code,"missing industry"]); continue
                 # Corporate action / special price regime / announcements are not verified here.
@@ -111,6 +144,8 @@ def scan(day, report):
                          status="technical_research_only",risk_announcements_verified=False,
                          financial_quality_verified=False)
                 complete.append(t)
+            except SessionExpired:
+                raise
             except Exception as exc:
                 unknown+=1; missing.append([code,str(exc)[:160]])
         denom=len(pool)-len(excluded)
@@ -119,12 +154,17 @@ def scan(day, report):
             excluded_count=len(excluded),eligible_or_unresolved_count=denom,confirmed_eligible_count=eligible,
             technical_complete_count=len(complete),coverage_pct=round(100*len(complete)/denom,4) if denom else None,
             missing_count=len(missing),missing_examples=missing[:30],unknown_count=unknown,
+            missing_by_reason=pd.Series([x[1] for x in missing],dtype=str).value_counts().head(20).to_dict(),
+            industry_resolved_count=len(industries),
             ma10_candidates=[x for x in complete if x["ma10_technical_pass"]],
             defensive_precheck_candidates=sorted([x for x in complete if x["defensive_trend_precheck"]],key=lambda x:x["volatility10"])[:40],
             full_trade_ready=False,
             trade_gate="Technical scan only. Verify full risk/financial fields, special price regimes, corporate actions and actual engine score before orders.")
     finally:
-        bs.logout()
+        if not isinstance(sys.exc_info()[1],ScanTimeout):
+            bs.logout()
+
+class ScanTimeout(BaseException): pass
 
 def main():
     req=json.loads((ROOT/"paper_scan_request.json").read_text())
@@ -136,12 +176,32 @@ def main():
     try:
         if day>now.date().isoformat() or (day==now.date().isoformat() and now.hour<15):
             raise RuntimeError("Requested session has not closed")
-        scan(day,report)
+        if req.get("mode")!="technical_scan_only":
+            raise ValueError("Invalid scan mode")
+        if hasattr(signal,"SIGALRM"):
+            def deadline(*_):
+                raise ScanTimeout()
+            signal.signal(signal.SIGALRM,deadline)
+            signal.alarm(1800)
+        try:
+            try:
+                scan(day,report)
+            except SessionExpired:
+                report.update(session_verified=False,session_retries=1)
+                scan(day,report)
+        finally:
+            if hasattr(signal,"SIGALRM"):
+                signal.alarm(0)
+    except ScanTimeout:
+        report.update(status="blocked",error="Scan exceeded 30 minute deadline")
     except Exception as exc:
         report["error"]=str(exc)[:1000]
     report["finished_at"]=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat()
-    (ROOT/"paper_scan_result.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+"\n")
+    (ROOT/"paper_scan_result.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+"\n", encoding="utf-8")
     print(json.dumps({k:v for k,v in report.items() if not isinstance(v,list)},ensure_ascii=False))
+
+    if report["status"] not in {"technical_scan_complete","market_closed"}:
+        raise SystemExit(2)
 
 if __name__=="__main__":
     main()
