@@ -21,8 +21,10 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install data dependencies
-        run: pip install baostock pandas numpy
+        run: pip install baostock==0.9.4 pandas numpy
       - name: Scan dated universe (read only)
+        id: scan_result
+        continue-on-error: true
         run: python paper_scan.py
       - name: Publish scan result only
         run: |
@@ -33,3 +35,7 @@ jobs:
           git commit -m "Publish dated paper market scan result"
           git pull --rebase origin paper-trading-v251
           git push origin HEAD:paper-trading-v251
+
+      - name: Check scanner exit after publishing diagnostics
+        if: steps.scan_result.outcome == 'failure'
+        run: exit 1
