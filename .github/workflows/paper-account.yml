@@ -1,0 +1,29 @@
+name: Verify and settle paper accounts
+on:
+  push:
+    branches: [paper-trading-v251]
+    paths: [paper_decision_request.json]
+permissions:
+  contents: write
+concurrency:
+  group: paper-account-settlement
+  cancel-in-progress: false
+jobs:
+  settle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install baostock==0.9.4 pandas numpy
+      - run: python test_paper_engine.py
+      - run: python paper_engine.py
+      - name: Commit ledger and receipt together only on unchanged branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add paper_account.json paper_receipt.json
+          git commit -m "Record verified paper settlement receipt"
+          git push origin HEAD:paper-trading-v251
