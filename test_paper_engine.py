@@ -60,6 +60,17 @@ class Paper(unittest.TestCase):
     def test_lot(self):
         self.r['entries']['offensive']['hi']=40
         with self.assertRaises(ValueError):apply(self.b,self.r,self.scan)
+    def test_trend(self):
+        self.r['entries'].pop('defensive')
+        e=self.r['entries']['offensive']
+        e['strategy']='trend'
+        t=dict(self.scan['ma10_candidates'][0],signal='BUY_CANDIDATE',rule_score=75)
+        self.scan.update(trend_candidates=[t],scored_count=1)
+        with self.assertRaises(ValueError): apply(self.b,self.r,self.scan)
+        e['sources'].update(quality=URL,flow=URL)
+        self.assertEqual(account(apply(self.b,self.r,self.scan))['pending_orders'][0]['strategy'],'trend')
+        t['rule_score']=74
+        with self.assertRaises(ValueError): apply(self.b,self.r,self.scan)
     def test_T1(self):
         b=apply(self.plan,request(17));account(b)['positions'][0]['bought']='2026-12-18'
         with self.assertRaises(ValueError): apply(b,request(18))
