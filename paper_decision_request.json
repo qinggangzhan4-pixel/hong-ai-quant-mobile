@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-16-verify-only",
+  "ledger_sha": "123f7874ad53f6005e457dccc494814d734c498c",
+  "session": "2026-12-16",
+  "previous": "2026-12-15",
+  "next": "2026-12-17",
+  "calendar": "https://www.baostock.com/",
+  "quotes": {},
+  "entries": {}
+}
