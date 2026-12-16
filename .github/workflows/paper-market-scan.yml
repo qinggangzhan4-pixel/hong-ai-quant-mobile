@@ -1,0 +1,35 @@
+name: Paper market data scan
+on:
+  push:
+    branches: [paper-trading-v251]
+    paths: [paper_scan_request.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: paper-market-data-scan
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: paper-trading-v251
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install data dependencies
+        run: pip install baostock pandas numpy
+      - name: Scan dated universe (read only)
+        run: python paper_scan.py
+      - name: Publish scan result only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add paper_scan_result.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish dated paper market scan result"
+          git pull --rebase origin paper-trading-v251
+          git push origin HEAD:paper-trading-v251
