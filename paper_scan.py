@@ -1,6 +1,9 @@
 """Read-only, dated A-share universe scan. Never edits paper ledgers or places orders."""
 from __future__ import annotations
 import json
+import os
+import socket
+import zlib
 import re
 import sys
 import signal
@@ -20,14 +23,14 @@ NUM = ["open","high","low","close","preclose","volume","amount","turn","pctChg",
 class SessionExpired(RuntimeError): pass
 
 def rows(rs):
-    if rs.error_code in {"10001001","10002007"}:
+    if rs.error_code in {"10001001","10002003","10002006","10002007","10002008"}:
         raise SessionExpired(f"BaoStock {rs.error_code}: reconnect required")
     if rs.error_code != "0":
         raise RuntimeError(f"BaoStock {rs.error_code}: {rs.error_msg}")
     result = []
     while rs.next():
         result.append(rs.get_row_data())
-    if rs.error_code in {"10001001","10002007"}:
+    if rs.error_code in {"10001001","10002003","10002006","10002007","10002008"}:
         raise SessionExpired(f"BaoStock {rs.error_code}: pagination interrupted")
     if rs.error_code != "0":
         raise RuntimeError(f"BaoStock {rs.error_code}: {rs.error_msg}")
@@ -91,46 +94,102 @@ def score_frames(frames,complete,report):
     report.update(scored_count=len(scores),trend_candidates=candidates[:40],
                   trend_candidate_count=len(candidates),score_scope='v2.5 rules only; financial, auction and risk evidence still required')
 
+class HistoryIncomplete(RuntimeError):
+    """Keep validated checkpoints and block the scan instead of dropping the batch."""
+
+def history_seconds():
+    return max(0, min(11900, int(os.environ.get("PAPER_HISTORY_SECONDS", "1500"))))
+
+def validate_day(frame, day):
+    if not set(FIELDS.split(',') + ['adjustflag']).issubset(frame.columns):
+        return False
+    return (len(frame) >= 2000 and not frame.code.duplicated().any()
+            and not frame[['date','code','adjustflag']].isna().any().any()
+            and frame.date.eq(day).all() and frame.adjustflag.eq('3').all()
+            and frame.code.str.fullmatch(MAIN, na=False).all())
+
+def cache_day(frame, path):
+    tmp = path.with_suffix('.part')
+    try:
+        frame.to_csv(tmp, index=False, compression='gzip')
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
 def daily_batch(bs,fetch,start,day,report):
-    if not hasattr(bs,'query_daily_history_k_AStock'): return {}
+    if not hasattr(bs,'query_daily_history_k_AStock'):
+        if getattr(bs,'__name__','')=='baostock':
+            raise HistoryIncomplete('daily batch API unavailable; check the pinned BaoStock version')
+        return {}
     cal=fetch(lambda:bs.query_trade_dates(start_date=start,end_date=day))
-    if list(cal.calendar_date)!=pd.date_range(start,day).strftime('%Y-%m-%d').tolist():
-        raise ValueError('calendar gap')
+    if (list(cal.calendar_date)!=pd.date_range(start,day).strftime('%Y-%m-%d').tolist()
+            or not cal.is_trading_day.isin(['0','1']).all()):
+        raise HistoryIncomplete('calendar gap')
     days=cal.loc[cal.is_trading_day=='1','calendar_date'].tolist()[-100:]
-    if len(days)!=100 or days[-1]!=day: raise ValueError('incomplete calendar')
-    parts=[]
+    if len(days)!=100 or days[-1]!=day:
+        raise HistoryIncomplete('incomplete calendar')
     cache=ROOT/'.paper-bars-v1'
     cache.mkdir(exist_ok=True)
     started=time.monotonic()
-    report['cached_sessions']=0
-    report['fetched_sessions']=0
-    def check(frame,d):
-        return (len(frame)>=2000 and not frame.code.duplicated().any() and frame.date.eq(d).all()
-                and frame.adjustflag.eq('3').all() and frame.code.str.match(MAIN).all()
-                and set(FIELDS.split(',')).issubset(frame.columns))
-    for d in reversed(days):
+    deadline=started+history_seconds()
+    report.update(cached_sessions=0, fetched_sessions=0, batch_sessions=0,
+                  expected_sessions=len(days), history_start=days[0])
+    parts={}
+    todo=[]
+    # Preflight the entire cache first. The target day must always be fetched live.
+    for d in days:
         path=cache/(d+'.csv.gz')
-        frame=None
         if d!=day and path.is_file():
             try:
-                candidate=pd.read_csv(path,dtype=str,keep_default_na=False)
-                if check(candidate,d):
-                    frame=candidate
-                    report['cached_sessions']+=1
-            except Exception:
+                frame=pd.read_csv(path,dtype=str,keep_default_na=False)
+                if validate_day(frame,d):
+                    parts[d]=frame[FIELDS.split(',')]
+                    continue
+            except (OSError, EOFError, ValueError, pd.errors.ParserError, zlib.error):
                 pass
-        if frame is None:
-            if time.monotonic()-started>1100:
-                raise ValueError('daily batch checkpointed; resume from cache')
+        todo.append(d)
+    report.update(cached_sessions=len(parts), batch_sessions=len(parts),
+                  remaining_sessions=len(todo))
+    print(f'History: {len(parts)} cached, {len(todo)} required',flush=True)
+    failed={}
+    for d in reversed(todo):
+        if time.monotonic()>=deadline:
+            break
+        try:
             frame=fetch(lambda:bs.query_daily_history_k_AStock(date=d))
-            frame=frame.loc[frame.code.str.match(MAIN)]
-            if not check(frame,d): raise ValueError('invalid daily batch '+d)
-            frame.to_csv(path,index=False,compression='gzip')
+            frame=frame.loc[frame.code.str.match(MAIN,na=False)]
+            if not validate_day(frame,d):
+                raise ValueError('invalid daily batch '+d)
+            cache_day(frame,cache/(d+'.csv.gz'))
+            parts[d]=frame[FIELDS.split(',')]
             report['fetched_sessions']+=1
-        parts.append(frame[FIELDS.split(',')])
-    report['batch_sessions']=len(parts)
-    full=pd.concat(parts[::-1],ignore_index=True)
-    return {code:g.copy() for code,g in full.groupby('code') if len(g)==100 and g.tradestatus.eq('1').all()}
+            report.update(batch_sessions=len(parts),remaining_sessions=len(days)-len(parts))
+            if len(parts)%10==0 or d==day:
+                print(f'{d} validated, {len(parts)}/{len(days)} sessions',flush=True)
+        except SessionExpired:
+            raise
+        except (ValueError,RuntimeError,KeyError) as exc:
+            failed[d]=str(exc)[:140]
+            if d==day or len(failed)>=3:
+                break
+    report['history_seconds']=round(time.monotonic()-started,2)
+    if len(parts)!=len(days):
+        report.update(history_errors=failed,remaining_dates=[d for d in days if d not in parts])
+        raise HistoryIncomplete('incomplete daily history; resume from validated cache')
+    full=pd.concat([parts[d] for d in days],ignore_index=True)
+    # Missing dates cannot be interpreted as suspension days. Keep only complete
+    # dated histories here. Query IPOs and any gaps separately below.
+    return {code:g.copy() for code,g in full.groupby('code')
+            if len(g)==100 and g.tradestatus.isin(['0','1']).all()
+            and int(g.tradestatus.eq('1').sum())>=80}
+
+def discard_socket(bs):
+    if getattr(bs,'__name__','')=='baostock':
+        from baostock.common import context
+        sock=getattr(context,'default_socket',None)
+        if sock is not None:
+            sock.close()
+            context.default_socket=None
 
 def scan(day, report):
     import baostock as bs
@@ -157,6 +216,8 @@ def scan(day, report):
             raise RuntimeError("Unexpectedly small main-board universe")
         def reconnect():
             report["reconnects"]=report.get("reconnects",0)+1
+            discard_socket(bs)
+            time.sleep(1)
             if report["reconnects"]>12 or bs.login().error_code!="0":
                 raise RuntimeError("BaoStock reconnection failed or budget exhausted")
         def fetch(query):
@@ -179,24 +240,25 @@ def scan(day, report):
         start=(date.fromisoformat(day)-timedelta(days=200)).isoformat()
         missing=[]; excluded=[]; complete=[]; eligible=0; unknown=0
         frames=[]; young=[]
-        started=time.monotonic()
-        try:
-            batch=daily_batch(bs,fetch,start,day,report)
-        except Exception as exc:
-            report['batch_fallback']=str(exc)[:150]
-            batch={}
+        # Never turn a cold or failed batch into thousands of single-symbol calls.
+        batch=daily_batch(bs,fetch,start,day,report)
         report['batch_symbols']=len(batch)
-        for r in pool.itertuples(index=False):
+        report['individual_queries']=0
+        started=time.monotonic()
+        # Work on cache hits first, then fill the exceptions serially.
+        ordered=sorted(pool.itertuples(index=False),key=lambda r:r.code not in batch)
+        for r in ordered:
             code=r.code; name=r.code_name
             if r.tradeStatus=="0" or "ST" in name.upper() or "退" in name:
                 excluded.append(code); continue
             if r.tradeStatus!="1" or not name:
                 unknown+=1; missing.append([code,"unknown status/name"]); continue
-            if time.monotonic()-started>1500:
+            if time.monotonic()-started>1500 and code not in batch:
                 unknown+=1; missing.append([code,"scan time budget"]); continue
             try:
                 df=batch.pop(code,None)
                 if df is None:
+                    report['individual_queries']+=1
                     df=fetch(lambda:bs.query_history_k_data_plus(code,FIELDS,start_date=start,end_date=day,frequency="d",adjustflag="3"))
                 if df.empty or not df.code.eq(code).all() or not df.date.is_monotonic_increasing or df.iloc[-1].date!=day or df.date.duplicated().any():
                     raise ValueError("missing/duplicate/stale history")
@@ -207,8 +269,20 @@ def scan(day, report):
                     raise ValueError("unverified ST/trading status")
                 df[NUM]=df[NUM].apply(pd.to_numeric,errors="coerce")
                 df=df[df.tradestatus=="1"].copy()
-                if len(df)<80 and hasattr(bs,'query_stock_basic') and recent_ipo(bs,fetch,code,day,df.iloc[0].date):
-                    excluded.append(code); young.append(code); continue
+                if len(df)<80 and hasattr(bs,'query_stock_basic'):
+                    if recent_ipo(bs,fetch,code,day,df.iloc[0].date):
+                        excluded.append(code); young.append(code); continue
+                    # A long suspension is not an IPO. Search further back for
+                    # actual trading days rather than relaxing the 80-bar rule.
+                    earlier=(date.fromisoformat(day)-timedelta(days=730)).isoformat()
+                    long_df=fetch(lambda:bs.query_history_k_data_plus(code,FIELDS,start_date=earlier,end_date=day,frequency="d",adjustflag="3"))
+                    if (long_df.empty or not long_df.code.eq(code).all()
+                            or long_df.date.duplicated().any() or not long_df.date.is_monotonic_increasing
+                            or long_df.iloc[-1].date!=day or long_df.iloc[-1].isST!='0'
+                            or long_df.iloc[-1].tradestatus!='1'):
+                        raise ValueError('unverified extended history')
+                    df=long_df.loc[long_df.tradestatus=='1'].tail(100).copy()
+                    df[NUM]=df[NUM].apply(pd.to_numeric,errors="coerce")
                 eligible+=1
                 required=["open","high","low","close","preclose","volume","amount","turn","pctChg"]
                 if len(df)<80 or not np.isfinite(df[required].to_numpy(dtype=float)).all() or (df.high<df[["open","close","low"]].max(axis=1)).any() or (df.low>df[["open","close"]].min(axis=1)).any() or (df[["volume","amount","turn"]]<0).any().any() or df[required].isna().any().any() or (df[["open","high","low","close","preclose"]]<=0).any().any():
@@ -253,8 +327,12 @@ def scan(day, report):
                 score_frames(frames,complete,report)
             except Exception as exc:
                 report['score_error']=str(exc)[:300]
+                report['status']='blocked'
+                report['error']='Technical scoring failed'
     finally:
-        if not isinstance(sys.exc_info()[1],ScanTimeout):
+        if isinstance(sys.exc_info()[1],(ScanTimeout,SessionExpired)):
+            discard_socket(bs)
+        else:
             bs.logout()
 
 class ScanTimeout(BaseException): pass
@@ -275,20 +353,23 @@ def main():
             def deadline(*_):
                 raise ScanTimeout()
             signal.signal(signal.SIGALRM,deadline)
-            signal.alarm(1800)
+            signal.alarm(1800+history_seconds())
         try:
+            prev_timeout=socket.getdefaulttimeout()
+            socket.setdefaulttimeout(90)
             try:
                 scan(day,report)
             except SessionExpired:
-                report.update(session_verified=False,session_retries=1)
+                report.update(session_verified=False,session_retries=1,reconnects=0)
                 scan(day,report)
         finally:
+            socket.setdefaulttimeout(prev_timeout)
             if hasattr(signal,"SIGALRM"):
                 signal.alarm(0)
     except ScanTimeout:
-        report.update(status="blocked",error="Scan exceeded 30 minute deadline")
+        report.update(status="blocked",error="Scan exceeded combined history and technical budgets")
     except Exception as exc:
-        report["error"]=str(exc)[:1000]
+        report.update(status="blocked",error=str(exc)[:1000])
     report["finished_at"]=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat()
     (ROOT/"paper_scan_result.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+"\n", encoding="utf-8")
     print(json.dumps({k:v for k,v in report.items() if not isinstance(v,list)},ensure_ascii=False))
