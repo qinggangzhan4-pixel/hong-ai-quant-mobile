@@ -1,9 +1,9 @@
 {
-  "id": "2026-12-16-verify-only",
-  "ledger_sha": "123f7874ad53f6005e457dccc494814d734c498c",
-  "session": "2026-12-16",
-  "previous": "2026-12-15",
-  "next": "2026-12-17",
+  "id": "2026-12-17-close-settlement-1912",
+  "ledger_sha": "62d49fc39fc2e7b7baace7d1fc3bba4628131b44",
+  "previous": "2026-12-16",
+  "session": "2026-12-17",
+  "next": "2026-12-18",
   "calendar": "https://www.baostock.com/",
   "quotes": {},
   "entries": {}
