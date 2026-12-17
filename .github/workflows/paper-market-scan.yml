@@ -12,7 +12,10 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 245
+    env:
+      # The one-off history fill must not consume the daily screening budget.
+      PAPER_HISTORY_SECONDS: '11900'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,7 +38,8 @@ jobs:
       - name: Scan dated universe (read only)
         id: scan_result
         continue-on-error: true
-        run: python paper_scan.py
+        timeout-minutes: 231
+        run: python -u paper_scan.py
       - uses: actions/cache/save@v4
         if: always() && hashFiles('.paper-bars-v1/*.csv.gz') != ''
         continue-on-error: true
@@ -46,10 +50,21 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python - <<'PY'
+          import json, pathlib
+          r, s = [json.loads(pathlib.Path('paper_scan_' + k + '.json').read_text()) for k in ('request', 'result')]
+          if (r['session'], r['request_id']) != (s['session'], s['request_id']):
+              raise SystemExit('No output for this request, refusing to publish')
+          PY
           git add paper_scan_result.json
           git diff --cached --quiet && exit 0
           git commit -m "Publish dated paper market scan result"
-          git pull --rebase origin paper-trading-v251
+          git fetch origin paper-trading-v251
+          git diff --quiet HEAD FETCH_HEAD -- paper_scan_request.json paper_scan.py || {
+            echo 'Scan superseded; skipping stale result'
+            exit 1
+          }
+          git rebase FETCH_HEAD
           git push origin HEAD:paper-trading-v251
 
       - name: Check scanner exit after publishing diagnostics
