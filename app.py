@@ -701,7 +701,7 @@ def candidate_card(row):
 # ---------------- header ----------------
 st.title("📈 洪老师 AI 量化 v2.5.0")
 st.caption("手机网页版 · A股主板全行业轮动 + 美股/韩国/日本隔夜联动 + 消费专属质量因子 + 买卖点/持仓风控。")
-st.caption("Build: 2026-11-25-global-consumer-v2.5.0 ｜ 新增全球市场情绪、隔夜新闻线索、消费行业分类与财务因子")
+st.caption("更新于 2026-12-19 · 打地桩收盘观察支持沪深京日线初筛与分时复核。")
 if st.session_state.get("auto_scan_error"):
     st.warning(f"自动评分未完成：{st.session_state.auto_scan_error}")
 
@@ -764,7 +764,11 @@ def _live_snapshot_table(snapshot, limit=100):
 
 
 # ---------------- tabs ----------------
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["🏆 今日候选", "🔎 查一只", "💼 我的持仓", "📤 数据", "🎯 科技观察池", "🌐 全球/消费"])
+tab1, pile_tab, tab2, tab3, tab4, tab5, tab6 = st.tabs(["🏆 今日候选", "打地桩", "🔎 查一只", "💼 我的持仓", "📤 数据", "🎯 科技观察池", "🌐 全球/消费"])
+
+with pile_tab:
+    from ai_quant.pile_view import render as render_pile
+    render_pile(st, ROOT)
 
 with tab4:
     st.subheader("实时量化数据")

@@ -116,7 +116,7 @@ def cache_day(frame, path):
     finally:
         tmp.unlink(missing_ok=True)
 
-def daily_batch(bs,fetch,start,day,report):
+def daily_batch(bs,fetch,start,day,report,*,pool=None,bounds=(2,300)):
     if not hasattr(bs,'query_daily_history_k_AStock'):
         if getattr(bs,'__name__','')=='baostock':
             raise HistoryIncomplete('daily batch API unavailable; check the pinned BaoStock version')
@@ -177,6 +177,16 @@ def daily_batch(bs,fetch,start,day,report):
         report.update(history_errors=failed,remaining_dates=[d for d in days if d not in parts])
         raise HistoryIncomplete('incomplete daily history; resume from validated cache')
     full=pd.concat([parts[d] for d in days],ignore_index=True)
+    report['recent_sessions']=days[-4:]
+    if pool is not None:
+        # This precheck is independent of all trading and score filters. It remains
+        # available, explicitly labelled, if full-market providers are unavailable.
+        try:
+            from pile_driver import mainboard_report
+            report['pile_driver']=mainboard_report(full,days[-4:],pool,bounds)
+        except Exception as exc:
+            report['pile_driver']=dict(session=day,status='unavailable',candidates=[],
+                                       error=type(exc).__name__)
     # Missing dates cannot be interpreted as suspension days. Keep only complete
     # dated histories here. Query IPOs and any gaps separately below.
     return {code:g.copy() for code,g in full.groupby('code')
@@ -241,7 +251,12 @@ def scan(day, report):
         missing=[]; excluded=[]; complete=[]; eligible=0; unknown=0
         frames=[]; young=[]
         # Never turn a cold or failed batch into thousands of single-symbol calls.
-        batch=daily_batch(bs,fetch,start,day,report)
+        bounds=(2,300)
+        if (ROOT/'config.yaml').is_file():
+            import yaml
+            u=yaml.safe_load((ROOT/'config.yaml').read_text(encoding='utf8'))['universe']
+            bounds=(u['min_price'],u['max_price'])
+        batch=daily_batch(bs,fetch,start,day,report,pool=pool,bounds=bounds)
         report['batch_symbols']=len(batch)
         report['individual_queries']=0
         started=time.monotonic()
@@ -329,11 +344,36 @@ def scan(day, report):
                 report['score_error']=str(exc)[:300]
                 report['status']='blocked'
                 report['error']='Technical scoring failed'
+        if report.get('recent_sessions') and report['status']=='technical_scan_complete':
+            active={r.code[3:]+'.'+r.code[:2].upper() for r in universe.itertuples()
+                    if r.tradeStatus=='1' and r.code.startswith(('sh.60','sh.68','sz.00','sz.30'))}
+            return active,bounds
     finally:
         if isinstance(sys.exc_info()[1],(ScanTimeout,SessionExpired)):
             discard_socket(bs)
         else:
             bs.logout()
+
+def extend_pile_screen(report, inputs):
+    """Keep optional quote failures isolated from the original simulation."""
+    if not inputs or report.get('status')!='technical_scan_complete':
+        return
+    try:
+        from pile_market import online
+        expected,bounds=inputs
+        if hasattr(signal,'getitimer'):
+            left=signal.getitimer(signal.ITIMER_REAL)[0]
+            if 0<left<155:
+                raise TimeoutError('insufficient time for supplementary quotes')
+        young={code[3:] for code in report.get('verified_under_80_sessions',[])}
+        market=online(report['recent_sessions'],expected,bounds,young)
+        if market['session']!=report['session']:
+            raise ValueError('wrong session')
+        report['pile_driver']=market
+    except Exception as exc:
+        bucket=report.setdefault('pile_driver',dict(session=report['session'],status='unavailable',candidates=[]))
+        bucket['full_market_error']=type(exc).__name__
+        print('Supplementary quotes unavailable, scope restricted:',type(exc).__name__,flush=True)
 
 class ScanTimeout(BaseException): pass
 
@@ -358,10 +398,11 @@ def main():
             prev_timeout=socket.getdefaulttimeout()
             socket.setdefaulttimeout(90)
             try:
-                scan(day,report)
+                inputs=scan(day,report)
             except SessionExpired:
                 report.update(session_verified=False,session_retries=1,reconnects=0)
-                scan(day,report)
+                inputs=scan(day,report)
+            extend_pile_screen(report,inputs)
         finally:
             socket.setdefaulttimeout(prev_timeout)
             if hasattr(signal,"SIGALRM"):
@@ -372,7 +413,7 @@ def main():
         report.update(status="blocked",error=str(exc)[:1000])
     report["finished_at"]=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat()
     (ROOT/"paper_scan_result.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+"\n", encoding="utf-8")
-    print(json.dumps({k:v for k,v in report.items() if not isinstance(v,list)},ensure_ascii=False))
+    print(json.dumps({k:v for k,v in report.items() if not isinstance(v,list) and k!='pile_driver'},ensure_ascii=False))
 
     if report["status"] not in {"technical_scan_complete","market_closed"}:
         raise SystemExit(2)
