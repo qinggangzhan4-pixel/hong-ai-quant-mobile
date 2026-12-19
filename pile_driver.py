@@ -52,7 +52,7 @@ def daily(code, name, day, opening, high, low, close, preclose, prev_high, prev_
                 preferred=all(bonuses.values()), exclusions=flags, intraday='unverified',
                 next_session='仅观察次日回落，未定义自动入场价', invalid_below=l/100)
 
-def intraday(item, rows, *, source='iFinD', volume_check=None):
+def intraday(item, rows, *, source='iFinD', volume_check=None, closing_lots=None):
     """Daily OHLC and the complete, ordered minute clock must match the same symbol/day.
 
     Eastmoney reports whole lots, iFinD reports shares. Sina folds the opening auction
@@ -87,15 +87,18 @@ def intraday(item, rows, *, source='iFinD', volume_check=None):
     delta=sum(b[4] for b in bars)-item['volume']
     # 100 shares per rounded lot. Bound both the quantisation error and relative error.
     lot_ok=source=='东方财富' and abs(delta)<=min(len(bars)*50,item['volume']*0.0001)
-    independent=(volume_check==item['volume'] and abs(delta)<=item['volume']*.002)
-    if delta and not lot_ok and not independent:
+    independent=(volume_check==item['volume'] and abs(delta)*500<=item['volume'])
+    cumulative=(source=='新浪财经' and closing_lots is not None
+                and abs(closing_lots*100-item['volume'])<=50 and abs(delta)*500<=item['volume'])
+    if delta and not (lot_ok or independent or cumulative):
         return missing('分时总量未通过复核')
     first_down=next(i for i,l in enumerate(lows) if l<cents(item['prev_low']))
     up=next(i for i,h in enumerate(highs) if h>cents(item['prev_high']))
     bottom=lows.index(min(lows))
     stats=dict(break_low_at=times[first_down],bottom_at=times[bottom],break_high_at=times[up],
                source=source, minute_volume_delta=delta,
-               volume_basis=('逐股相符' if delta==0 else '整手取整' if lot_ok else '五分钟累计成交量复核'))
+               volume_basis=('逐股相符' if delta==0 else '整手取整' if lot_ok else
+                             '腾讯财经 15:00 累计量复核' if cumulative else '五分钟累计成交量复核'))
     # Opening below yesterday's low is insufficient unless it also falls after opening.
     sell=next((i for i,l in enumerate(lows) if l<min(cents(item['prev_low']),bars[0][0])),None)
     if sell is None or times[sell]>RULES['break_by']:

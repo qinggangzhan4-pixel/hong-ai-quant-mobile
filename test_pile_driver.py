@@ -75,6 +75,42 @@ class PileTests(unittest.TestCase):
             self.assertEqual(rule.classify(hit),'原仓排除')
         self.assertTrue(pile_market.A_CODE.fullmatch('302132.SZ'))
 
+    def test_independent_minute_check(self):
+        hit=example()
+        hit['ticker']='600001.SH'
+        bars=minutes()
+        refs=[f"{t.replace(':','')} {bar[6]} {i+1} 0" for i,(t,bar) in enumerate(zip(rule.SESSION_TIMES,bars))]
+        refs.append("1530 99.99 99999 0")
+        rows=[b for b in bars if b[2][-5:] not in ('09:30','14:58','14:59')]
+        rows[0][7]+=280
+        rows[34][6]=10.5
+        rows[34][5]=10.5
+        self.assertEqual(rule.intraday(hit,rows,source='新浪财经')['intraday'],'unverified')
+        check=pile_market.reconcile_sina(hit,rows,refs)
+        self.assertEqual(check['intraday'],'confirmed')
+        self.assertEqual(check['reference_volume_delta'],0)
+        self.assertEqual(check['minute_close_changes'],1)
+        self.assertEqual(check['minute_volume_delta'],-20)
+        for corrupt in [refs[1:],refs+[refs[0]],refs[:240]+['1500 10.6 242 0'],
+                        refs[:2]+['0932 11.6 3 0']+refs[3:]]:
+            with self.assertRaises(ValueError):
+                pile_market.reconcile_sina(hit,rows,corrupt)
+        rows[0][7]-=29
+        self.assertEqual(pile_market.reconcile_sina(hit,rows,refs)['intraday'],'unverified')
+
+    def test_incomplete_reference_stays_pending(self):
+        hit=example()
+        hit['ticker']='600001.SH'
+        rows=[b for b in minutes() if b[2][-5:] not in ('09:30','14:58','14:59')]
+        def fetch(item,source,timeout):
+            if source=='东方财富':raise OSError('offline')
+            return rows
+        with patch('pile_market.time.sleep'):
+            out=pile_market.add_minutes(dict(missing=[],candidates=[hit]),float('inf'),fetch,lambda *_:[])
+        self.assertEqual(out['status'],'partial_minutes')
+        self.assertEqual(out['counts']['待核验'],1)
+        self.assertNotIn('rally_pct_of_range',hit)
+
     def test_bad_market_data(self):
         header='symbol,trade_date,open,high,low,close,pre_close,vol\n'
         row='002642.SZ,20261218,10,11,9,10.9,10.2,100\n'

@@ -140,26 +140,79 @@ def fetch_minutes(item,source,timeout):
     # Parse only a JSON array. Never run JSONP as script.
     return sina_rows(item,json.loads(raw[raw.index('['):raw.rindex(']')+1]))
 
-def add_minutes(out,deadline,fetch=fetch_minutes):
-    failed=set()
+def fetch_reference(item,timeout):
+    k=item['ticker']
+    if not A_CODE.fullmatch(k):raise ValueError('ticker')
+    sym=k[-2:].lower()+k[:6]
+    raw=get_bytes('https://web.ifzq.gtimg.cn/appstock/app/day/query?code='+sym,
+                  'https://gu.qq.com/',timeout)
+    days=json.loads(raw)['data'][sym]['data']
+    day,=[d for d in days if d['date']==item['session'].replace('-','')]
+    return day['data']
+
+def reconcile_sina(item,rows,records):
+    """Use a second, dated closing-price series only inside validated minute ranges."""
+    times={t.replace(':','') for t in rule.SESSION_TIMES}
+    prices={}
+    lots=0
+    for rec in records:
+        parts=rec.split()
+        stamp=parts[0]
+        # Ignore the lunch placeholder and transactions after the closing auction.
+        if stamp not in times:
+            continue
+        qty=rule._units(parts[2],1)
+        if qty<lots or stamp in prices:
+            raise ValueError('reference volume or timestamp out of order')
+        lots=qty
+        prices[stamp]=rule.cents(parts[1])
+    if (list(prices)!=[t.replace(':','') for t in rule.SESSION_TIMES]
+            or abs(lots*100-item['volume'])>50
+            or prices['0930']!=rule.cents(item['open'])
+            or prices['1500']!=rule.cents(item['close'])):
+        raise ValueError('unverified reference clock, volume or prices')
+    corrected=[]
+    changes=0
+    for rec in rows:
+        c=prices[rec[2][-5:].replace(':','')]
+        if not rule.cents(rec[5])<=c<=rule.cents(rec[4]):
+            raise ValueError('close outside minute range')
+        changes+=int(rule.cents(rec[6])!=c)
+        corrected.append([*rec[:6],Decimal(c)/100,rec[7]])
+    check=rule.intraday(item,corrected,source='新浪财经',closing_lots=lots)
+    check.update(source='新浪财经＋腾讯财经',minute_close_changes=changes,
+                 reference_volume_delta=lots*100-item['volume'])
+    return check
+
+def add_minutes(out,deadline,fetch=fetch_minutes,reference=fetch_reference):
+    failures={'东方财富':0,'新浪财经':0}
     for hit in sorted(out['candidates'],key=lambda h:(bool(h['exclusions']),not h['preferred'])):
         if hit['intraday']!='unverified':continue
         hit['reason']='未取得可核验的分钟数据'
         for source in ('东方财富','新浪财经'):
-            if source in failed:continue
+            if failures[source]>=2:continue
             left=deadline-time.monotonic()
             if left<2:break
             try:
                 rows=fetch(hit,source,min(left-1,7))
                 check=rule.intraday(hit,rows,source=source)
+                failures[source]=0
                 hit.update(check)
-                if check['intraday']!='unverified':
-                    if check['intraday']=='confirmed':hit.pop('reason',None)
-                    break
             except (OSError,ValueError,TypeError,KeyError,IndexError,ArithmeticError):
-                failed.add(source)
+                failures[source]+=1
+                continue
             finally:
                 time.sleep(1)
+            left=deadline-time.monotonic()
+            if source=='新浪财经' and check.get('reason')=='分时总量未通过复核' and left>=2:
+                try:
+                    check=reconcile_sina(hit,rows,reference(hit,min(left-1,7)))
+                    hit.update(check)
+                except (OSError,ValueError,TypeError,KeyError,IndexError,ArithmeticError,AttributeError):
+                    pass
+            if check['intraday']!='unverified':
+                if check['intraday']=='confirmed':hit.pop('reason',None)
+                break
     return finish(out)
 
 def finish(out):

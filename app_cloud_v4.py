@@ -105,7 +105,10 @@ def _holdings_to_url(df):
         pass
 
 """
-source = source.replace(marker, persist_helpers + marker)
+# 新版 app.py 已按当前持仓字段保存和恢复。旧四列函数会覆盖新版实现，
+# 导致首次打开时编辑器缺列，刷新后还会丢失股数与成本。
+if "def _holdings_from_url(" not in source and "def _holdings_to_url(" not in source:
+    source = source.replace(marker, persist_helpers + marker)
 
 # 5) 首次打开 / 刷新时，从 URL 恢复持仓
 source = source.replace(
