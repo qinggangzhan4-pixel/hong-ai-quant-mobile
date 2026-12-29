@@ -4,17 +4,50 @@ on:
     branches: [paper-trading-v251]
     paths: ['gold/request.json']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: xau-paper-only
   cancel-in-progress: false
 jobs:
   replay:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - name: Verify two-sided minute feed
-        run: python3 -m gold.check_sources
+      - name: Offline tests and reconciliation
+        run: python3 -m unittest gold.test_gold -v
+      - name: Replay closed UTC sessions
+        id: replay
+        continue-on-error: true
+        run: python3 -u -m gold.run
+      - name: Publish verified gold output together
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from gold.run import read, REQUEST, RECEIPT, ACCOUNT
+          from gold.engine import validate
+          req, rep, a = read(REQUEST), read(RECEIPT), read(ACCOUNT)
+          validate(a)
+          if not all(req[key] == rep[key] for key in ('session', 'mode', 'request_id')):
+              raise SystemExit("No matching receipt")
+          if rep['status'] != 'blocked' and (a['equity'], a['last_processed_session']) != (rep['equity'], rep['last_processed_session']):
+              raise SystemExit("Receipt mismatch")
+          PY
+          if [ "$(python3 -c 'from gold.run import *; print(read(RECEIPT)["status"])')" != "settled" ]; then
+            git diff --quiet -- paper_gold_xauusd.json || exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- paper_gold_xauusd.json gold/receipt.json gold/macro.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Record XAUUSD paper replay and matching receipt"
+          git fetch origin paper-trading-v251
+          git diff --quiet HEAD^ FETCH_HEAD -- paper_gold_xauusd.json gold .github/workflows/gold-paper.yml || {
+            echo "Superseded XAUUSD request or changed inputs"
+            exit 1
+          }
+          git rebase FETCH_HEAD
+          git push origin HEAD:paper-trading-v251
+      - name: Flag blocked data after publishing diagnostics
+        if: steps.replay.outcome == 'failure'
+        run: exit 1
