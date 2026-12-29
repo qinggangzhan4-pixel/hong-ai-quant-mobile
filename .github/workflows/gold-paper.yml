@@ -36,9 +36,10 @@ jobs:
           if [ "$(python3 -c 'from gold.run import *; print(read(RECEIPT)["status"])')" != "settled" ]; then
             git diff --quiet -- paper_gold_xauusd.json || exit 1
           fi
+          python3 -m gold.report
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- paper_gold_xauusd.json gold/receipt.json gold/macro.json
+          git add -- paper_gold_xauusd.json gold/receipt.json gold/macro.json gold/status.md
           git diff --cached --quiet && exit 0
           git commit -m "Record XAUUSD paper replay and matching receipt"
           git fetch origin paper-trading-v251

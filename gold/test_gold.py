@@ -13,6 +13,7 @@ from .engine import (FIRST_DAY, END, exit_order, market, position, replay,
 from .feed import Candle, DataError, Quote, parse_csv
 from .macro import parse, prior_snapshot
 from .run import plan, process
+from .report import page
 from .signals import closed_bars, signal
 
 D = FIRST_DAY
@@ -93,6 +94,8 @@ class GoldTests(unittest.TestCase):
         self.assertEqual(result, account())
         self.assertEqual(receipt["status"], "checked")
         self.assertEqual(receipt["posted"], [])
+        self.assertEqual(len(receipt["check_only"]), 5)
+        self.assertIn("未计入", page(result, receipt))
 
     def test_idempotent_and_catch_up(self):
         a = account()
@@ -154,6 +157,38 @@ class GoldTests(unittest.TestCase):
         settle_position(a, p, D, 400, ("gap_stop", 2700))
         self.assertTrue(a["paused"])
         self.assertEqual(stop_reason(a, 5000, 5000, 0), "drawdown_pause")
+
+    def test_settlement_file_write_repeat_and_failure(self):
+        from . import run as runner
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {k: root / (k + ".json") for k in ["ACCOUNT", "MACRO", "REQUEST", "RECEIPT"]}
+            runner.write(files["ACCOUNT"], account())
+            runner.write(files["MACRO"], [])
+            runner.write(files["REQUEST"], REQUEST)
+            with (patch.multiple(runner, **files),
+                  patch.object(runner, "feed") as data,
+                  patch.object(runner, "snapshot", side_effect=OSError("offline")),
+                  patch.object(runner, "datetime") as dt,
+                  patch.object(runner, "replay", side_effect=lambda a,d,q,macro: replay(a,d,q,buy,macro))):
+                data.return_value.__enter__.return_value = fake
+                dt.now.return_value = datetime(2026, 12, 31, 3, tzinfo=timezone.utc)
+                self.assertEqual(runner.run(), 0)
+                raw = files["ACCOUNT"].read_bytes()
+                a, r = runner.read(files["ACCOUNT"]), runner.read(files["RECEIPT"])
+                self.assertEqual(r["status"], "settled")
+                self.assertEqual(a["last_processed_session"], str(D))
+                self.assertEqual(len(r["trades"]), 2)
+                self.assertIn("均线回踩", page(a, r))
+                self.assertEqual(runner.run(), 0)
+                self.assertEqual(runner.read(files["RECEIPT"])["status"], "unchanged")
+                self.assertEqual(files["ACCOUNT"].read_bytes(), raw)
+                runner.write(files["REQUEST"], {**REQUEST, "session": "2026-12-31"})
+                dt.now.return_value = datetime(2027, 1, 1, 3, tzinfo=timezone.utc)
+                data.return_value.__enter__.return_value = lambda d: ({}, {})
+                self.assertEqual(runner.run(), 1)
+                self.assertEqual(runner.read(files["RECEIPT"])["status"], "blocked")
+                self.assertEqual(files["ACCOUNT"].read_bytes(), raw)
 
     def test_dst(self):
         self.assertEqual(trading_windows(D), ((360, 780), (930, END)))

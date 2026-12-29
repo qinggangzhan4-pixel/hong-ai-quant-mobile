@@ -5,7 +5,7 @@ import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from .engine import FIRST_DAY, market, replay, session_ok, validate
+from .engine import FIRST_DAY, market, previous, replay, session_ok, validate
 from .feed import DataError, feed
 from .macro import prior_snapshot, snapshot
 
@@ -37,7 +37,7 @@ def plan(req, a, today):
     if req["mode"] == "check":
         if not session_ok(target) or target >= FIRST_DAY or a["daily_records"]:
             raise DataError("check mode is for a pre-launch control day only")
-        return [target]
+        return previous(target, 4) + [target]
     if req["mode"] != "settle" or target < FIRST_DAY:
         raise DataError("invalid settlement request")
     last = a["last_processed_session"]
@@ -64,7 +64,9 @@ def process(req, ledger, today, get, macros):
         results.append(record)
     details = {"source": "Exness XAUUSD", "input_audit": list(provenance.values())}
     if req["mode"] == "check":
-        return ledger, {**details, "status": "checked", "check_only": results[0],
+        if round(sum(t["pnl"] for t in working["trades"]), 2) != round(working["equity"] - ledger["equity"], 2):
+            raise DataError("historical control does not reconcile")
+        return ledger, {**details, "status": "checked", "check_only": results,
                         "check_trades": working["trades"], "posted": []}
     validate(working)
     status = "settled" if results else "unchanged"
