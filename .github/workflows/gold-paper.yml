@@ -1,0 +1,20 @@
+name: XAUUSD paper replay
+on:
+  push:
+    branches: [paper-trading-v251]
+    paths: ['gold/request.json']
+permissions:
+  contents: read
+concurrency:
+  group: xau-paper-only
+  cancel-in-progress: false
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify two-sided minute feed
+        run: python3 -m gold.feed
