@@ -6,14 +6,84 @@
   "currency": "USD",
   "first_session_utc": "2026-12-30",
   "initial_cash": 5000.0,
-  "cash": 5000.0,
-  "equity": 5000.0,
-  "peak_equity": 5000.0,
+  "cash": 5053.46,
+  "equity": 5053.46,
+  "peak_equity": 5053.46,
   "max_drawdown_pct": 0.0,
   "positions": [],
-  "trades": [],
-  "daily_records": [],
-  "last_processed_session": null,
+  "trades": [
+    {
+      "strategy": "ma10_pullback",
+      "side": "short",
+      "oz": 1.4,
+      "entry_utc": "07:30",
+      "entry": 3561.287,
+      "spread": 0.14,
+      "stop": 3569.482,
+      "target": 3544.897,
+      "planned_risk": 11.72,
+      "session": "2026-12-30",
+      "exit_utc": "10:56",
+      "exit": 3544.997,
+      "reason": "target",
+      "fees": 0.112,
+      "pnl": 22.69,
+      "equity": 5022.69
+    },
+    {
+      "strategy": "ma10_pullback",
+      "side": "short",
+      "oz": 1.41,
+      "entry_utc": "15:30",
+      "entry": 3546.134,
+      "spread": 0.14,
+      "stop": 3558.65,
+      "target": 3521.102,
+      "planned_risk": 17.9,
+      "session": "2026-12-30",
+      "exit_utc": "16:55",
+      "exit": 3524.229,
+      "reason": "time",
+      "fees": 0.1128,
+      "pnl": 30.77,
+      "equity": 5053.46
+    }
+  ],
+  "daily_records": [
+    {
+      "session": "2026-12-30",
+      "opening_equity": 5000.0,
+      "equity": 5053.46,
+      "pnl": 53.46,
+      "trades": 2,
+      "signals": 2,
+      "rejected": 0,
+      "macro_vetoes": 0,
+      "macro_used": {
+        "observed_utc": "2026-12-29T18:40:16+00:00",
+        "DFII10": {
+          "date": "2026-12-24",
+          "change_5obs": 0.01
+        },
+        "DTWEXBGS": {
+          "date": "2026-12-24",
+          "change_5obs": -0.4076
+        },
+        "bias": 0
+      },
+      "halt": null,
+      "week_open": 5000.0,
+      "source": "Exness XAUUSD",
+      "data": {
+        "session": "2026-12-30",
+        "ticks": 231372,
+        "paired_minutes": 1378,
+        "tick_sha256": "ee44bbc4a04f07ab8f60c58a35799d4c3c8d2ca60cf0be581ca9ca31242920bc",
+        "archive": "daily"
+      }
+    }
+  ],
+  "last_processed_session": "2026-12-30",
   "paused": false,
   "rules": {
     "risk_pct": 0.5,

@@ -1,53 +1,11 @@
 {
-  "request_id": "xau-20261228-check-05",
-  "session": "2026-12-28",
-  "mode": "check",
+  "mode": "settle",
+  "session": "2026-12-30",
+  "request_id": "xau-20261230-daily-01",
   "simulation_only": true,
   "symbol": "XAUUSD",
   "source": "Exness XAUUSD",
   "input_audit": [
-    {
-      "session": "2026-12-16",
-      "ticks": 343628,
-      "paired_minutes": 1378,
-      "tick_sha256": "dbae1628c7af9a94afc0a082351850cded6caa68c808a5f29e3ae1919a659da9",
-      "archive": "daily"
-    },
-    {
-      "session": "2026-12-17",
-      "ticks": 311557,
-      "paired_minutes": 1378,
-      "tick_sha256": "14fff4a62412a4caa9381f42efede2bc8997a44a103f97bbb67cd7380d149a16",
-      "archive": "daily"
-    },
-    {
-      "session": "2026-12-18",
-      "ticks": 249907,
-      "paired_minutes": 1318,
-      "tick_sha256": "292ca48c842f279ebbe3700c68c12093058de1d2f40c92f738e3ce41398c97d8",
-      "archive": "daily"
-    },
-    {
-      "session": "2026-12-21",
-      "ticks": 237627,
-      "paired_minutes": 1378,
-      "tick_sha256": "a3ca7afc56b6687b20a1b636650561c22d128193cf9c55e172dd174cc375a7a3",
-      "archive": "daily"
-    },
-    {
-      "session": "2026-12-22",
-      "ticks": 267093,
-      "paired_minutes": 1378,
-      "tick_sha256": "a4b94873e106079663fe8978e7eeed3a1d2962a482ccdef65faef0b1a1deabb6",
-      "archive": "daily"
-    },
-    {
-      "session": "2026-12-23",
-      "ticks": 248536,
-      "paired_minutes": 1378,
-      "tick_sha256": "aa6cd168f33a2bf71259f06b883f033cb346ac6be9a2a2ec0e46dc06663646d9",
-      "archive": "daily"
-    },
     {
       "session": "2026-12-24",
       "ticks": 181847,
@@ -61,147 +19,105 @@
       "paired_minutes": 1376,
       "tick_sha256": "bb07f52007c721cd721fb041a51ae7eaf56d7932f98c7ba159d97500e790f264",
       "archive": "daily"
+    },
+    {
+      "session": "2026-12-29",
+      "ticks": 237814,
+      "paired_minutes": 1378,
+      "tick_sha256": "a774d4e2cd13a125dd87ba74c16f6efa55b5a7f2f1c536f94d1eb39f76a7d6fa",
+      "archive": "daily"
+    },
+    {
+      "session": "2026-12-30",
+      "ticks": 231372,
+      "paired_minutes": 1378,
+      "tick_sha256": "ee44bbc4a04f07ab8f60c58a35799d4c3c8d2ca60cf0be581ca9ca31242920bc",
+      "archive": "daily"
     }
   ],
-  "status": "checked",
-  "check_only": [
+  "status": "settled",
+  "posted": [
     {
-      "session": "2026-12-21",
+      "session": "2026-12-30",
       "opening_equity": 5000.0,
-      "equity": 5000.0,
-      "pnl": 0.0,
-      "trades": 0,
-      "signals": 0,
+      "equity": 5053.46,
+      "pnl": 53.46,
+      "trades": 2,
+      "signals": 2,
       "rejected": 0,
       "macro_vetoes": 0,
-      "macro_used": null,
+      "macro_used": {
+        "observed_utc": "2026-12-29T18:40:16+00:00",
+        "DFII10": {
+          "date": "2026-12-24",
+          "change_5obs": 0.01
+        },
+        "DTWEXBGS": {
+          "date": "2026-12-24",
+          "change_5obs": -0.4076
+        },
+        "bias": 0
+      },
       "halt": null,
       "week_open": 5000.0,
       "source": "Exness XAUUSD",
       "data": {
-        "session": "2026-12-21",
-        "ticks": 237627,
+        "session": "2026-12-30",
+        "ticks": 231372,
         "paired_minutes": 1378,
-        "tick_sha256": "a3ca7afc56b6687b20a1b636650561c22d128193cf9c55e172dd174cc375a7a3",
-        "archive": "daily"
-      }
-    },
-    {
-      "session": "2026-12-22",
-      "opening_equity": 5000.0,
-      "equity": 5034.29,
-      "pnl": 34.29,
-      "trades": 1,
-      "signals": 1,
-      "rejected": 0,
-      "macro_vetoes": 0,
-      "macro_used": null,
-      "halt": null,
-      "week_open": 5000.0,
-      "source": "Exness XAUUSD",
-      "data": {
-        "session": "2026-12-22",
-        "ticks": 267093,
-        "paired_minutes": 1378,
-        "tick_sha256": "a4b94873e106079663fe8978e7eeed3a1d2962a482ccdef65faef0b1a1deabb6",
-        "archive": "daily"
-      }
-    },
-    {
-      "session": "2026-12-23",
-      "opening_equity": 5034.29,
-      "equity": 5034.29,
-      "pnl": 0.0,
-      "trades": 0,
-      "signals": 0,
-      "rejected": 0,
-      "macro_vetoes": 0,
-      "macro_used": null,
-      "halt": null,
-      "week_open": 5000.0,
-      "source": "Exness XAUUSD",
-      "data": {
-        "session": "2026-12-23",
-        "ticks": 248536,
-        "paired_minutes": 1378,
-        "tick_sha256": "aa6cd168f33a2bf71259f06b883f033cb346ac6be9a2a2ec0e46dc06663646d9",
-        "archive": "daily"
-      }
-    },
-    {
-      "session": "2026-12-24",
-      "opening_equity": 5034.29,
-      "equity": 5034.29,
-      "pnl": 0.0,
-      "trades": 0,
-      "signals": 0,
-      "rejected": 0,
-      "macro_vetoes": 0,
-      "macro_used": null,
-      "halt": null,
-      "week_open": 5000.0,
-      "source": "Exness XAUUSD",
-      "data": {
-        "session": "2026-12-24",
-        "ticks": 181847,
-        "paired_minutes": 1125,
-        "tick_sha256": "a6503aadd789c44a38592c33c65041c818f93106929fd49a42ee4bf2726bad2b",
-        "archive": "daily"
-      }
-    },
-    {
-      "session": "2026-12-28",
-      "opening_equity": 5034.29,
-      "equity": 5034.29,
-      "pnl": 0.0,
-      "trades": 0,
-      "signals": 0,
-      "rejected": 0,
-      "macro_vetoes": 0,
-      "macro_used": null,
-      "halt": null,
-      "week_open": 5034.29,
-      "source": "Exness XAUUSD",
-      "data": {
-        "session": "2026-12-28",
-        "ticks": 278762,
-        "paired_minutes": 1376,
-        "tick_sha256": "bb07f52007c721cd721fb041a51ae7eaf56d7932f98c7ba159d97500e790f264",
+        "tick_sha256": "ee44bbc4a04f07ab8f60c58a35799d4c3c8d2ca60cf0be581ca9ca31242920bc",
         "archive": "daily"
       }
     }
   ],
-  "check_trades": [
+  "trades": [
     {
-      "strategy": "bbi_turn",
+      "strategy": "ma10_pullback",
       "side": "short",
-      "oz": 1.38,
-      "entry_utc": "06:15",
-      "entry": 3604.575,
+      "oz": 1.4,
+      "entry_utc": "07:30",
+      "entry": 3561.287,
       "spread": 0.14,
-      "stop": 3617.089,
-      "target": 3579.547,
-      "planned_risk": 17.52,
-      "session": "2026-12-22",
-      "exit_utc": "12:48",
-      "exit": 3579.647,
+      "stop": 3569.482,
+      "target": 3544.897,
+      "planned_risk": 11.72,
+      "session": "2026-12-30",
+      "exit_utc": "10:56",
+      "exit": 3544.997,
       "reason": "target",
-      "fees": 0.1104,
-      "pnl": 34.29,
-      "equity": 5034.29
+      "fees": 0.112,
+      "pnl": 22.69,
+      "equity": 5022.69
+    },
+    {
+      "strategy": "ma10_pullback",
+      "side": "short",
+      "oz": 1.41,
+      "entry_utc": "15:30",
+      "entry": 3546.134,
+      "spread": 0.14,
+      "stop": 3558.65,
+      "target": 3521.102,
+      "planned_risk": 17.9,
+      "session": "2026-12-30",
+      "exit_utc": "16:55",
+      "exit": 3524.229,
+      "reason": "time",
+      "fees": 0.1128,
+      "pnl": 30.77,
+      "equity": 5053.46
     }
   ],
-  "posted": [],
-  "equity": 5000.0,
-  "cash": 5000.0,
-  "last_processed_session": null,
+  "equity": 5053.46,
+  "cash": 5053.46,
+  "last_processed_session": "2026-12-30",
   "paused": false,
   "max_drawdown_pct": 0.0,
   "macro_snapshot": {
-    "observed_utc": "2026-12-29T18:40:16+00:00",
+    "observed_utc": "2026-12-31T02:08:15+00:00",
     "DFII10": {
-      "date": "2026-12-24",
-      "change_5obs": 0.01
+      "date": "2026-12-29",
+      "change_5obs": 0.02
     },
     "DTWEXBGS": {
       "date": "2026-12-24",
@@ -209,5 +125,5 @@
     },
     "bias": 0
   },
-  "completed_utc": "2026-12-29T18:40:16+00:00"
+  "completed_utc": "2026-12-31T02:08:15+00:00"
 }
