@@ -46,5 +46,17 @@
       "change_5obs": -0.4076
     },
     "bias": 0
+  },
+  {
+    "observed_utc": "2027-01-02T02:36:58+00:00",
+    "DFII10": {
+      "date": "2026-12-30",
+      "change_5obs": 0.04
+    },
+    "DTWEXBGS": {
+      "date": "2026-12-24",
+      "change_5obs": -0.4076
+    },
+    "bias": 0
   }
 ]
